@@ -1,0 +1,66 @@
+[
+  {
+    "id": "STF-DEMO-001",
+    "name": "Liam Brooks (Demo)",
+    "phone": "0400000301",
+    "email": "staff1@example.test",
+    "user_account_id": "USR-DEMO-003",
+    "start_date": "2026-09-04",
+    "employment_status": "active",
+    "availability_periods": [
+      {
+        "id": "AVP-DEMO-001",
+        "type": "available",
+        "start": "2026-10-27T08:00:00+11:00",
+        "end": "2026-11-17T18:00:00+11:00",
+        "reason": "Fictional demo availability block."
+      }
+    ]
+  },
+  {
+    "id": "STF-DEMO-002",
+    "name": "Emma Davis (Demo)",
+    "phone": "0400000302",
+    "email": "staff2@example.test",
+    "user_account_id": "USR-DEMO-004",
+    "start_date": "2026-09-04",
+    "employment_status": "active",
+    "availability_periods": [
+      {
+        "id": "AVP-DEMO-002",
+        "type": "available",
+        "start": "2026-10-27T08:00:00+11:00",
+        "end": "2026-11-17T18:00:00+11:00",
+        "reason": "Fictional demo availability block."
+      }
+    ]
+  },
+  {
+    "id": "STF-DEMO-003",
+    "name": "Noah Martin (Demo)",
+    "phone": "0400000303",
+    "email": "staff3@example.test",
+    "user_account_id": "USR-DEMO-005",
+    "start_date": "2026-09-04",
+    "employment_status": "active",
+    "availability_periods": [
+      {
+        "id": "AVP-DEMO-003",
+        "type": "unavailable",
+        "start": "2026-10-27T08:00:00+11:00",
+        "end": "2026-11-17T18:00:00+11:00",
+        "reason": "Fictional demo availability block."
+      }
+    ]
+  },
+  {
+    "id": "STF-DEMO-004",
+    "name": "Olivia Moore (Demo)",
+    "phone": "0400000304",
+    "email": "staff4@example.test",
+    "user_account_id": "USR-DEMO-006",
+    "start_date": "2026-09-04",
+    "employment_status": "inactive",
+    "availability_periods": []
+  }
+]

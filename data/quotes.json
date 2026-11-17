@@ -1,0 +1,122 @@
+[
+  {
+    "id": "QUO-DEMO-001",
+    "request_id": "REQ-DEMO-004",
+    "amount_aud": "50.50",
+    "estimated_pickup": "2026-11-08T10:00",
+    "estimated_delivery": "2026-11-08T14:00",
+    "notes": "Fictional office-entered quote.",
+    "created_at": "2026-11-01T22:20:00+00:00",
+    "submission_token": "demo-quote-submission-001",
+    "status": "pending",
+    "decided_at": null
+  },
+  {
+    "id": "QUO-DEMO-002",
+    "request_id": "REQ-DEMO-005",
+    "amount_aud": "55.50",
+    "estimated_pickup": "2026-11-04T10:00",
+    "estimated_delivery": "2026-11-04T14:00",
+    "notes": "Fictional office-entered quote.",
+    "created_at": "2026-11-01T22:25:00+00:00",
+    "submission_token": "demo-quote-submission-002",
+    "status": "superseded",
+    "decided_at": null
+  },
+  {
+    "id": "QUO-DEMO-003",
+    "request_id": "REQ-DEMO-005",
+    "amount_aud": "60.50",
+    "estimated_pickup": "2026-11-04T10:00",
+    "estimated_delivery": "2026-11-04T14:00",
+    "notes": "Fictional office-entered quote. Revised price.",
+    "created_at": "2026-11-01T22:40:00+00:00",
+    "submission_token": "demo-quote-submission-003",
+    "status": "pending",
+    "decided_at": null
+  },
+  {
+    "id": "QUO-DEMO-004",
+    "request_id": "REQ-DEMO-006",
+    "amount_aud": "60.50",
+    "estimated_pickup": "2026-11-05T10:00",
+    "estimated_delivery": "2026-11-05T14:00",
+    "notes": "Fictional office-entered quote.",
+    "created_at": "2026-11-01T22:30:00+00:00",
+    "submission_token": "demo-quote-submission-004",
+    "status": "pending",
+    "decided_at": null
+  },
+  {
+    "id": "QUO-DEMO-005",
+    "request_id": "REQ-DEMO-007",
+    "amount_aud": "65.50",
+    "estimated_pickup": "2026-11-06T10:00",
+    "estimated_delivery": "2026-11-06T14:00",
+    "notes": "Fictional office-entered quote.",
+    "created_at": "2026-11-01T22:35:00+00:00",
+    "submission_token": "demo-quote-submission-005",
+    "status": "accepted",
+    "decided_at": "2026-11-01T23:35:00+00:00"
+  },
+  {
+    "id": "QUO-DEMO-006",
+    "request_id": "REQ-DEMO-008",
+    "amount_aud": "70.50",
+    "estimated_pickup": "2026-11-07T10:00",
+    "estimated_delivery": "2026-11-07T14:00",
+    "notes": "Fictional office-entered quote.",
+    "created_at": "2026-11-01T22:40:00+00:00",
+    "submission_token": "demo-quote-submission-006",
+    "status": "accepted",
+    "decided_at": "2026-11-01T23:40:00+00:00"
+  },
+  {
+    "id": "QUO-DEMO-007",
+    "request_id": "REQ-DEMO-009",
+    "amount_aud": "75.50",
+    "estimated_pickup": "2026-11-08T10:00",
+    "estimated_delivery": "2026-11-08T14:00",
+    "notes": "Fictional office-entered quote.",
+    "created_at": "2026-11-01T22:45:00+00:00",
+    "submission_token": "demo-quote-submission-007",
+    "status": "accepted",
+    "decided_at": "2026-11-01T23:45:00+00:00"
+  },
+  {
+    "id": "QUO-DEMO-008",
+    "request_id": "REQ-DEMO-010",
+    "amount_aud": "80.50",
+    "estimated_pickup": "2026-11-01T10:00",
+    "estimated_delivery": "2026-11-01T14:00",
+    "notes": "Fictional office-entered quote.",
+    "created_at": "2026-10-30T22:50:00+00:00",
+    "submission_token": "demo-quote-submission-008",
+    "status": "accepted",
+    "decided_at": "2026-10-30T23:50:00+00:00"
+  },
+  {
+    "id": "QUO-DEMO-009",
+    "request_id": "REQ-DEMO-011",
+    "amount_aud": "85.50",
+    "estimated_pickup": "2026-11-05T10:00",
+    "estimated_delivery": "2026-11-05T14:00",
+    "notes": "Fictional office-entered quote.",
+    "created_at": "2026-11-01T22:55:00+00:00",
+    "submission_token": "demo-quote-submission-009",
+    "status": "rejected",
+    "decided_at": "2026-11-01T23:55:00+00:00"
+  },
+  {
+    "id": "QUO-DEMO-010",
+    "request_id": "REQ-DEMO-012",
+    "amount_aud": "90.50",
+    "estimated_pickup": "2026-11-06T10:00",
+    "estimated_delivery": "2026-11-06T14:00",
+    "notes": "Fictional office-entered quote.",
+    "created_at": "2026-11-01T23:00:00+00:00",
+    "submission_token": "demo-quote-submission-010",
+    "status": "cancelled",
+    "decided_at": null
+  }
+]

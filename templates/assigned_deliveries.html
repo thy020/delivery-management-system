@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% set active_page = "assigned_deliveries" %}
+{% block title %}Assigned deliveries{% endblock %}
+{% block page_header %}<div class="page-header"><div><p class="page-eyebrow">Delivery work</p><h1 class="page-title">My assigned deliveries</h1><p class="page-subtitle">Deliveries currently linked to your staff record.</p></div></div>{% endblock %}
+{% block content %}
+<section class="card" aria-labelledby="assignments-heading">
+    <div class="card__header"><h2 class="card__title" id="assignments-heading">Your deliveries</h2></div>
+    <div class="table-wrap" role="region" aria-label="Assigned deliveries" tabindex="0"><table class="table">
+        <thead><tr><th scope="col">Delivery</th><th scope="col">Customer</th><th scope="col">Route</th><th scope="col">Pickup estimate</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+        <tbody>{% for delivery in deliveries %}<tr><th scope="row">{{ delivery.id }}</th><td>{{ delivery.customer_name }}</td><td>{{ delivery.pickup_address }}<span class="table__sub">To {{ delivery.delivery_address }}</span></td><td>{{ delivery.estimated_pickup }}</td><td>{{ ui.status_badge(delivery.status) }}</td><td><a class="btn btn--secondary btn--sm" href="/deliveries/{{ delivery.id }}">View details<span class="visually-hidden"> for {{ delivery.id }}</span></a></td></tr>
+        {% else %}<tr><td colspan="6">{{ ui.empty_state("No assigned deliveries", "Deliveries will appear when the office assigns work to you.", icon_name="truck") }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+</section>
+{% endblock %}

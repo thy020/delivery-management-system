@@ -1,0 +1,26 @@
+[
+  {
+    "id": "ALC-DEMO-009",
+    "delivery_id": "DEL-DEMO-009",
+    "request_id": "REQ-DEMO-009",
+    "staff_id": "STF-DEMO-001",
+    "allocated_by": "USR-DEMO-002",
+    "allocated_at": "2026-11-01T23:45:00+00:00",
+    "scheduled_pickup": "2026-11-08T10:00",
+    "scheduled_delivery": "2026-11-08T14:00",
+    "status": "active",
+    "notes": "Fictional demo allocation."
+  },
+  {
+    "id": "ALC-DEMO-010",
+    "delivery_id": "DEL-DEMO-010",
+    "request_id": "REQ-DEMO-010",
+    "staff_id": "STF-DEMO-002",
+    "allocated_by": "USR-DEMO-002",
+    "allocated_at": "2026-10-30T23:50:00+00:00",
+    "scheduled_pickup": "2026-11-01T10:00",
+    "scheduled_delivery": "2026-11-01T14:00",
+    "status": "completed",
+    "notes": "Fictional demo allocation."
+  }
+]

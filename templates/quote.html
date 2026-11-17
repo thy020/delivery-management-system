@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% set active_page = "quotes" %}
+
+{#-
+    Page 4 — Quotations
+    Routes:
+        GET  /quotes?request_id=<id>        list + form (request pre-selected when given)
+        POST /quotes                        create quotation for a request
+        POST /quotes/<quote_id>/accept      record customer acceptance
+        POST /quotes/<quote_id>/reject      record customer rejection
+
+    Expected context (all optional):
+        summary           {total, pending, accepted, rejected}
+        awaiting_quote    [ {id, customer_name, pickup_suburb, delivery_suburb, requested_date, parcel_count, parcel_weight_kg} ]
+        selected_request  {id, customer_name, customer_phone, pickup_address, delivery_address,
+                           pickup_date, pickup_window, parcel_description, parcel_count, parcel_weight_kg, special_instructions}
+        quotes            [ {id, request_id, customer_name, amount, estimated_pickup, estimated_delivery,
+                             status, can_record_decision} ]
+        form, errors      re-populated values and messages after a failed POST
+
+    Prices, validity and status transitions are calculated by the backend.
+-#}
+
+{% block title %}Quotations{% endblock %}
+
+{% block breadcrumb %}
+<li><span aria-current="page">Quotations</span></li>
+{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+    <div>
+        <p class="page-eyebrow">{{ ui.icon("quote", "icon icon--sm") }} Requests and quotes</p>
+        <h1 class="page-title">{{ "My quotations" if is_customer else "Quotations" }}</h1>
+        <p class="page-subtitle">Prepare quotations for submitted requests and record each customer's decision. Accepted quotations move on to staff allocation.</p>
+    </div>
+</div>
+{% if not is_customer %}{{ ui.workflow("quote") }}{% endif %}
+{% endblock %}
+
+{% block content %}
+{%- set s = summary or {} %}
+{%- set f = form or {} %}
+{%- set e = errors or {} %}
+{%- set sel = selected_request or {} %}
+{%- set chosen = f.request_id or sel.id or "" %}
+
+<section aria-labelledby="quote-kpi-heading">
+    <h2 class="visually-hidden" id="quote-kpi-heading">Quotation summary</h2>
+    <div class="kpi-grid">
+        {{ ui.kpi("Total quotations", s.total, "quote", "navy", "Issued to customers") }}
+        {{ ui.kpi("Pending decision", s.pending, "clock", "amber", "Waiting for the customer") }}
+        {{ ui.kpi("Accepted", s.accepted, "check-circle", "green", "Moved to allocation") }}
+        {{ ui.kpi("Rejected", s.rejected, "x", "red", "Declined by the customer") }}
+    </div>
+</section>
+
+{% if not is_customer %}<div class="section grid-main-aside">
+    <section class="card" aria-labelledby="awaiting-quote-heading">
+        <div class="card__header">
+            <div>
+                <h2 class="card__title" id="awaiting-quote-heading">Requests available for quotation</h2>
+                <p class="card__subtitle">Select a submitted request, or issue a revision to its current open quotation.</p>
+            </div>
+        </div>
+        <div class="table-wrap" role="region" aria-label="Requests awaiting quotation (table)" tabindex="0">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">Request</th>
+                        <th scope="col">Customer</th>
+                        <th scope="col">Route</th>
+                        <th scope="col">Pickup date</th>
+                        <th scope="col" class="num">Parcels</th>
+                        <th scope="col" class="col-actions"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {%- for r in awaiting_quote or [] %}
+                    {%- set is_sel = r.id|string == chosen|string %}
+                    <tr{% if is_sel %} class="is-selected"{% endif %}>
+                        <th scope="row" class="col-id">{{ r.id }}</th>
+                        <td>{{ r.customer_name }}</td>
+                        <td>{{ ui.route(r.pickup_suburb, r.delivery_suburb) }}</td>
+                        <td class="nowrap">{{ ui.val(r.requested_date) }}</td>
+                        <td class="num">{{ ui.val(r.parcel_count) }}{% if r.parcel_weight_kg %}<span class="table__sub">{{ r.parcel_weight_kg }} kg</span>{% endif %}</td>
+                        <td class="col-actions">
+                            {%- if is_sel %}
+                            <span class="badge badge--selected">Selected</span>
+                            {%- else %}
+                            <a class="btn btn--secondary btn--sm" href="/quotes?request_id={{ r.id }}#quote-form-heading">Select<span class="visually-hidden"> request {{ r.id }}</span></a>
+                            {%- endif %}
+                        </td>
+                    </tr>
+                    {%- else %}
+                    <tr class="empty-row">
+                        <td colspan="6">{{ ui.empty_state("No requests awaiting quotation", "Newly submitted delivery requests will appear here for pricing.", "/requests", "View all requests", "quote") }}</td>
+                    </tr>
+                    {%- endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="quote-form-heading">
+        <div class="card__header">
+            <h2 class="card__title" id="quote-form-heading">Prepare quotation</h2>
+        </div>
+        <div class="card__body stack stack--sm">
+            {%- if sel.id %}
+            <div class="panel-muted" aria-label="Selected request details">
+                <dl class="details-list">
+                    <dt>Request</dt><dd>{{ sel.id }} &middot; {{ sel.customer_name }}</dd>
+                    {%- if sel.customer_phone %}<dt>Phone</dt><dd>{{ sel.customer_phone }}</dd>{% endif %}
+                    <dt>Pickup</dt><dd>{{ ui.val(sel.pickup_address) }}</dd>
+                    <dt>Delivery</dt><dd>{{ ui.val(sel.delivery_address) }}</dd>
+                    <dt>Pickup date</dt><dd>{{ ui.val(sel.pickup_date) }}{% if sel.pickup_window %}, {{ sel.pickup_window }}{% endif %}</dd>
+                    <dt>Parcels</dt><dd>{{ ui.val(sel.parcel_count) }}{% if sel.parcel_weight_kg %} &middot; {{ sel.parcel_weight_kg }} kg{% endif %}{% if sel.parcel_description %} &middot; {{ sel.parcel_description }}{% endif %}</dd>
+                    {%- if sel.special_instructions %}<dt>Instructions</dt><dd>{{ sel.special_instructions }}</dd>{% endif %}
+                </dl>
+            </div>
+            {%- endif %}
+
+            {%- if awaiting_quote %}
+            <form class="form" action="/quotes" method="post">
+                {{ ui.csrf_field() }}
+                <input type="hidden" name="submission_token" value="{{ f.submission_token }}">
+                {{ ui.error_summary(e) }}
+                {%- set req_options = [] %}
+                {%- for r in awaiting_quote %}{% set _ = req_options.append((r.id, r.id ~ " — " ~ r.customer_name)) %}{% endfor %}
+                {{ ui.select_field("request_id", "Delivery request", req_options, selected=chosen, required=True, error=e.request_id, placeholder="Select a request") }}
+                {{ ui.field("amount_aud", "Quoted amount (AUD)", type="number", value=f.amount_aud, required=True, error=e.amount_aud,
+                            help="Total price in Australian dollars, e.g. 45.50.", attrs={"min": "0.01", "max": "100000", "step": "0.01", "inputmode": "decimal"}) }}
+                <div class="form-grid form-grid--stack">
+                    {{ ui.field("estimated_pickup", "Estimated pickup", type="datetime-local", value=f.estimated_pickup, required=True, error=e.estimated_pickup) }}
+                    {{ ui.field("estimated_delivery", "Estimated delivery", type="datetime-local", value=f.estimated_delivery, required=True, error=e.estimated_delivery,
+                                help="Must be after the estimated pickup.") }}
+                </div>
+                {{ ui.textarea_field("quote_notes", "Notes for the customer", value=f.quote_notes, error=e.quote_notes, attrs={"maxlength": "300"}) }}
+                <div class="form-actions">
+                    <button class="btn btn--secondary" type="reset">Clear</button>
+                    <button class="btn btn--primary" type="submit">{{ ui.icon("check") }} Issue quotation</button>
+                </div>
+            </form>
+            {%- else %}
+            {{ ui.error_summary(e) }}
+            {{ ui.empty_state("No request to quote", "The quotation form becomes available when a submitted request is waiting for a price.", icon_name="quote") }}
+            {%- endif %}
+        </div>
+    </section>
+</div>{% endif %}
+
+<section class="section card" aria-labelledby="issued-heading">
+    <div class="card__header">
+        <div>
+            <h2 class="card__title" id="issued-heading">Issued quotations and customer decisions</h2>
+            <p class="card__subtitle">{{ "Accept or reject the current open quotation for your request." if is_customer else "Record a decision when the customer accepts or rejects a quotation by phone or in person." }}</p>
+        </div>
+    </div>
+    <div class="table-wrap" role="region" aria-label="Issued quotations and customer decisions (table)" tabindex="0">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">Quote</th>
+                    <th scope="col">Request</th>
+                    <th scope="col">Customer</th>
+                    <th scope="col" class="num">Amount</th>
+                    <th scope="col">Estimated pickup</th>
+                    <th scope="col">Estimated delivery</th>
+                    <th scope="col">Decision</th>
+                    <th scope="col" class="col-actions">Record decision</th>
+                </tr>
+            </thead>
+            <tbody>
+                {%- for q in quotes or [] %}
+                <tr>
+                    <th scope="row" class="col-id">{{ q.id }}{% if q.is_current %}<span class="table__sub">Current quotation</span>{% endif %}</th>
+                    <td class="nowrap"><a href="/requests/{{ q.request_id }}">{{ q.request_id }}</a></td>
+                    <td>{{ q.customer_name }}</td>
+                    <td class="num nowrap">{{ ui.aud(q.amount) }}</td>
+                    <td class="nowrap">{{ ui.val(q.estimated_pickup) }}</td>
+                    <td class="nowrap">{{ ui.val(q.estimated_delivery) }}</td>
+                    <td>{{ ui.status_badge(q.status) }}</td>
+                    <td class="col-actions">
+                        {%- if q.can_record_decision %}
+                        <div class="actions">
+                            <form class="inline-form" action="/quotes/{{ q.id }}/accept" method="post">
+                                {{ ui.csrf_field() }}
+                                <button class="btn btn--success btn--sm" type="submit">{{ ui.icon("check") }} Accept<span class="visually-hidden"> quote {{ q.id }}</span></button>
+                            </form>
+                            {{ ui.confirm_action("/quotes/" ~ q.id ~ "/reject", "Reject", "quote " ~ q.id,
+                                                 "Record that the customer rejected " ~ q.id ~ "?", "Yes, record rejection") }}
+                        </div>
+                        {%- else %}
+                        <span class="text-muted">No action available</span>
+                        {%- endif %}
+                    </td>
+                </tr>
+                {%- else %}
+                <tr class="empty-row">
+                    <td colspan="8">{{ ui.empty_state("No quotations issued", "Quotations appear here once they are issued, together with the customer's decision.", icon_name="quote") }}</td>
+                </tr>
+                {%- endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card__footer">
+        <p class="backend-note">{{ ui.icon("info") }}<span>Accept and reject appear only while a quotation is awaiting the customer’s decision. The system then updates the request: accepted quotations move to staff allocation.</span></p>
+    </div>
+</section>
+{% endblock %}

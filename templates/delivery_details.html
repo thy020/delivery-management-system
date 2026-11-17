@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% set active_page = "allocation" %}
+{% block title %}Delivery {{ delivery.id }}{% endblock %}
+{% block page_header %}<div class="page-header"><div><p class="page-eyebrow">Accepted quotation</p><h1 class="page-title">Delivery created</h1><p class="page-subtitle">{{ delivery.id }}</p></div><a class="btn btn--secondary" href="/requests/{{ item.id }}">{{ ui.icon("arrow-left") }} View original request</a></div>{% endblock %}
+{% block content %}
+<section class="card" aria-labelledby="delivery-summary-heading"><div class="card__header"><h2 class="card__title" id="delivery-summary-heading">{{ item.customer_name }} · {{ ui.status_badge(delivery.status) }}</h2></div><div class="card__body stack"><dl class="details-list">
+<dt>Request</dt><dd><a href="/requests/{{ item.id }}">{{ item.id }}</a></dd><dt>Accepted quotation</dt><dd>{{ delivery.quote_id }}</dd><dt>Agreed amount</dt><dd>{{ ui.aud(amount) }}</dd>
+<dt>Pickup</dt><dd>{{ item.pickup_address }} · {{ delivery.estimated_pickup }}</dd><dt>Delivery</dt><dd>{{ item.delivery_address }} · {{ delivery.estimated_delivery }}</dd>
+<dt>Recipient</dt><dd>{{ item.recipient.name }} · {{ item.recipient.phone }}</dd><dt>Parcels</dt><dd>{{ item.parcel_count }} · {{ item.parcel_description }}</dd><dt>Staff assignment</dt><dd>{{ delivery.staff_id or "Awaiting allocation" }}</dd>
+</dl><p class="backend-note">{{ ui.icon("info") }}<span>The accepted terms and Delivery have been saved. Staff assignment is handled by the allocation workflow.</span></p>{% if is_office %}<a class="btn btn--primary" href="/allocation?request_id={{ item.id }}">{{ ui.icon("allocate") }} Allocate staff</a>{% elif is_delivery_staff %}<a class="btn btn--primary" href="/assigned-deliveries">Back to assigned deliveries</a>{% endif %}</div></section>
+{% endblock %}

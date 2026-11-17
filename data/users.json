@@ -1,0 +1,98 @@
+[
+  {
+    "id": "USR-DEMO-001",
+    "name": "Demo Business Owner",
+    "email": "owner@example.test",
+    "roles": [
+      "business_owner"
+    ],
+    "customer_id": null,
+    "delivery_staff_id": null,
+    "active": true,
+    "password": "DeliveryDemo123!"
+  },
+  {
+    "id": "USR-DEMO-002",
+    "name": "Demo Office Coordinator",
+    "email": "office@example.test",
+    "roles": [
+      "office_staff"
+    ],
+    "customer_id": null,
+    "delivery_staff_id": null,
+    "active": true,
+    "password": "DeliveryDemo123!"
+  },
+  {
+    "id": "USR-DEMO-003",
+    "name": "Liam Brooks (Demo)",
+    "email": "staff1@example.test",
+    "roles": [
+      "delivery_staff"
+    ],
+    "customer_id": null,
+    "delivery_staff_id": "STF-DEMO-001",
+    "active": true,
+    "password": "DeliveryDemo123!"
+  },
+  {
+    "id": "USR-DEMO-004",
+    "name": "Emma Davis (Demo)",
+    "email": "staff2@example.test",
+    "roles": [
+      "delivery_staff"
+    ],
+    "customer_id": null,
+    "delivery_staff_id": "STF-DEMO-002",
+    "active": true,
+    "password": "DeliveryDemo123!"
+  },
+  {
+    "id": "USR-DEMO-005",
+    "name": "Noah Martin (Demo)",
+    "email": "staff3@example.test",
+    "roles": [
+      "delivery_staff"
+    ],
+    "customer_id": null,
+    "delivery_staff_id": "STF-DEMO-003",
+    "active": true,
+    "password": "DeliveryDemo123!"
+  },
+  {
+    "id": "USR-DEMO-006",
+    "name": "Olivia Moore (Demo)",
+    "email": "staff4@example.test",
+    "roles": [
+      "delivery_staff"
+    ],
+    "customer_id": null,
+    "delivery_staff_id": "STF-DEMO-004",
+    "active": false,
+    "password": "DeliveryDemo123!"
+  },
+  {
+    "id": "USR-DEMO-007",
+    "name": "Morgan Lee (Demo)",
+    "email": "morgan.lee@example.test",
+    "roles": [
+      "customer"
+    ],
+    "customer_id": "CUS-DEMO-001",
+    "delivery_staff_id": null,
+    "active": true,
+    "password": "DeliveryDemo123!"
+  },
+  {
+    "id": "USR-DEMO-008",
+    "name": "Priya Patel (Demo)",
+    "email": "priya.patel@example.test",
+    "roles": [
+      "customer"
+    ],
+    "customer_id": "CUS-DEMO-002",
+    "delivery_staff_id": null,
+    "active": true,
+    "password": "DeliveryDemo123!"
+  }
+]

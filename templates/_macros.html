@@ -1,0 +1,292 @@
+{#-
+    Shared presentation macros for the Delivery Management System (DMS).
+
+    Import in a page template with:
+        {% import "_macros.html" as ui %}
+
+    These macros only format values that the Python backend supplies.
+    They contain no business rules, calculations or state transitions.
+-#}
+
+{#- ---------------------------------------------------------------
+    Inline SVG icon set (no external icon dependency).
+    Icons are decorative: always pair them with visible text.
+---------------------------------------------------------------- -#}
+{% macro icon(name, cls="icon") -%}
+<svg class="{{ cls }}" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+{%- if name == "dashboard" -%}
+    <rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>
+{%- elif name == "plus" -%}
+    <path d="M12 5v14M5 12h14"/>
+{%- elif name == "plus-square" -%}
+    <rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/>
+{%- elif name == "list" -%}
+    <path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>
+{%- elif name == "quote" -%}
+    <path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v6h6"/><path d="M12 11v7M14.5 12.5h-3.25a1.25 1.25 0 0 0 0 2.5h1.5a1.25 1.25 0 0 1 0 2.5H9.5"/>
+{%- elif name == "allocate" -%}
+    <circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 11l2 2 4-4"/>
+{%- elif name == "truck" -%}
+    <path d="M1 4h13v12H1z"/><path d="M14 8h4l4 4v4h-8z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/>
+{%- elif name == "users" -%}
+    <circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/>
+{%- elif name == "chart" -%}
+    <path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/>
+{%- elif name == "search" -%}
+    <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+{%- elif name == "eye" -%}
+    <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>
+{%- elif name == "edit" -%}
+    <path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>
+{%- elif name == "x" -%}
+    <path d="M18 6L6 18M6 6l12 12"/>
+{%- elif name == "check" -%}
+    <path d="M20 6L9 17l-5-5"/>
+{%- elif name == "check-circle" -%}
+    <circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>
+{%- elif name == "clock" -%}
+    <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+{%- elif name == "calendar" -%}
+    <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+{%- elif name == "inbox" -%}
+    <path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>
+{%- elif name == "alert" -%}
+    <path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>
+{%- elif name == "info" -%}
+    <circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>
+{%- elif name == "package" -%}
+    <path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>
+{%- elif name == "arrow-left" -%}
+    <path d="M19 12H5M12 19l-7-7 7-7"/>
+{%- elif name == "arrow-right" -%}
+    <path d="M5 12h14M12 5l7 7-7 7"/>
+{%- elif name == "money" -%}
+    <rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>
+{%- elif name == "user" -%}
+    <circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>
+{%- elif name == "map-pin" -%}
+    <path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>
+{%- elif name == "filter" -%}
+    <path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/>
+{%- elif name == "chevron-right" -%}
+    <path d="M9 6l6 6-6 6"/>
+{%- elif name == "sort" -%}
+    <path d="M8 9l4-4 4 4M8 15l4 4 4-4"/>
+{%- elif name == "sort-asc" -%}
+    <path d="M8 14l4-4 4 4"/>
+{%- elif name == "sort-desc" -%}
+    <path d="M8 10l4 4 4-4"/>
+{%- elif name == "help" -%}
+    <circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.3-2.4 3.8M12 17h.01"/>
+{%- elif name == "sun" -%}
+    <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+{%- elif name == "moon" -%}
+    <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/>
+{%- elif name == "monitor" -%}
+    <rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>
+{%- elif name == "logo" -%}
+    <path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/><path d="M7.5 5.2l9 4.6"/>
+{%- else -%}
+    <circle cx="12" cy="12" r="9"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}
+
+{#- ---------------------------------------------------------------
+    Status badge. Accepts a display string ("Picked up"), a snake
+    case value ("picked_up") or an Enum rendered as text
+    ("DeliveryStatus.PICKED_UP"). Status is always shown as text,
+    so colour is never the only indicator.
+---------------------------------------------------------------- -#}
+{% macro status_badge(status) -%}
+{%- if status -%}
+{%- set raw = (status.value if status.value is defined else status)|string -%}
+{%- set raw = raw.split(".")|last -%}
+{%- set slug = raw|lower|replace("_", "-")|replace(" ", "-") -%}
+<span class="badge badge--{{ slug }}">{{ raw|replace("_", " ")|replace("-", " ")|capitalize }}</span>
+{%- else -%}
+<span class="badge badge--unknown">Not set</span>
+{%- endif -%}
+{%- endmacro %}
+
+{#- Australian dollar formatting for values supplied by the backend. -#}
+{% macro aud(value) -%}
+{%- if value is number -%}A${{ "{:,.2f}".format(value) }}
+{%- elif value -%}{{ value }}
+{%- else -%}<span class="text-muted">—</span>
+{%- endif -%}
+{%- endmacro %}
+
+{#- Optional value with a dash fallback. -#}
+{% macro val(value) -%}
+{%- if value is not none and value is defined and value != "" -%}{{ value }}{%- else -%}<span class="text-muted">—</span>{%- endif -%}
+{%- endmacro %}
+
+{#- CSRF hidden field — rendered only if the backend registers csrf_token (e.g. Flask-WTF). -#}
+{% macro csrf_field() -%}
+{%- if csrf_token is defined -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endif -%}
+{%- endmacro %}
+
+{#- KPI / summary tile. value=None renders an em dash (data not yet supplied). -#}
+{% macro kpi(label, value, icon_name="chart", tone="blue", note=None) -%}
+<article class="kpi kpi--{{ tone }}">
+    <div class="kpi__top">
+        <h3 class="kpi__label">{{ label }}</h3>
+        <span class="kpi__icon">{{ icon(icon_name) }}</span>
+    </div>
+    <p class="kpi__value">{% if value is not none and value is defined %}{{ value }}{% else %}<span aria-label="Not available">—</span>{% endif %}</p>
+    {%- if note %}<p class="kpi__note">{{ note }}</p>{% endif %}
+</article>
+{%- endmacro %}
+
+{#- Initials avatar for people (decorative; the name is always shown beside it). -#}
+{% macro avatar(name, cls="avatar avatar--sm") -%}
+<span class="{{ cls }}" aria-hidden="true">{{ ((name or "?").split()|map("first")|join|upper)[:2] }}</span>
+{%- endmacro %}
+
+{#- Pickup → destination with an arrow icon and an accessible "to". -#}
+{% macro route(from_, to) -%}
+<span class="route">{{ from_ or "—" }}{{ icon("arrow-right") }}<span class="visually-hidden"> to </span>{{ to or "—" }}</span>
+{%- endmacro %}
+
+{#- ---------------------------------------------------------------
+    Delivery workflow stepper. `current` is one of
+    "request", "quote", "allocate", "fulfil". It shows where the page
+    sits in the lifecycle; it does not track any record's progress.
+---------------------------------------------------------------- -#}
+{% macro workflow(current) -%}
+{%- set steps = [
+    ("request",  "/requests",   "Request",  "Record and review"),
+    ("quote",    "/quotes",     "Quote",    "Price and decision"),
+    ("allocate", "/allocation", "Allocate", "Assign delivery staff"),
+    ("fulfil",   "/fulfilment", "Fulfil",   "Pickup, payment, delivery"),
+] -%}
+<nav class="workflow" aria-label="Delivery workflow">
+    <ol class="workflow__list">
+        {%- for key, href, label, hint in steps %}
+        <li class="workflow__step">
+            <a class="workflow__link" href="{{ href }}"{% if key == current %} aria-current="step"{% endif %}>
+                <span>{{ label }}<span class="workflow__hint">{{ hint }}</span></span>
+            </a>
+        </li>
+        {%- endfor %}
+    </ol>
+</nav>
+{%- endmacro %}
+
+{#- ---------------------------------------------------------------
+    Confirmation step for a destructive POST without JavaScript.
+    A native <details> disclosure reveals the confirming form.
+---------------------------------------------------------------- -#}
+{% macro confirm_action(action, label, sr_context, question, confirm_label, icon_name="x", tone="danger") -%}
+<details class="confirm{% if tone != 'danger' %} confirm--neutral{% endif %}">
+    <summary class="btn btn--{{ 'danger' if tone == 'danger' else 'secondary' }} btn--sm">{{ icon(icon_name) }} {{ label }}<span class="visually-hidden"> {{ sr_context }}</span></summary>
+    <div class="confirm__panel">
+        <p>{{ question }}</p>
+        <form class="inline-form" action="{{ action }}" method="post">
+            {{ csrf_field() }}
+            <button class="btn btn--{{ 'danger-solid' if tone == 'danger' else 'primary' }} btn--sm btn--block" type="submit">{{ confirm_label }}</button>
+        </form>
+    </div>
+</details>
+{%- endmacro %}
+
+{#- ---------------------------------------------------------------
+    Sortable column header. Sorting is done by the backend; this only
+    builds the GET link and exposes the current order with aria-sort.
+    sort = {"key": "...", "dir": "asc"|"desc"}; params = other query args.
+---------------------------------------------------------------- -#}
+{% macro sort_th(key, label, sort, params, base="/requests", cls="") -%}
+{%- set is_current = sort and sort.key == key -%}
+{%- set next_dir = "desc" if (is_current and sort.dir == "asc") else "asc" -%}
+{%- set q = {} -%}
+{%- for k, v in (params or {}).items() %}{% if v %}{% set _ = q.update({k: v}) %}{% endif %}{% endfor -%}
+{%- set _ = q.update({"sort": key, "dir": next_dir}) -%}
+<th scope="col" class="{{ cls }}"{% if is_current %} aria-sort="{{ 'ascending' if sort.dir == 'asc' else 'descending' }}"{% endif %}>
+    <a class="sort-link" href="{{ base }}?{{ q|urlencode }}">{{ label }}{{ icon(("sort-asc" if sort.dir == "asc" else "sort-desc") if is_current else "sort") }}<span class="visually-hidden">, sort {{ "descending" if next_dir == "desc" else "ascending" }}</span></a>
+</th>
+{%- endmacro %}
+
+{#- Empty state used inside cards and below table headers. -#}
+{% macro empty_state(title, message, action_url=None, action_label=None, icon_name="inbox") -%}
+<div class="empty-state">
+    <span class="empty-state__icon">{{ icon(icon_name) }}</span>
+    <p class="empty-state__title">{{ title }}</p>
+    <p class="empty-state__text">{{ message }}</p>
+    {%- if action_url and action_label %}
+    <a class="btn btn--secondary btn--sm" href="{{ action_url }}">{{ action_label }}</a>
+    {%- endif %}
+</div>
+{%- endmacro %}
+
+{#- ---------------------------------------------------------------
+    Form fields. Each field gets a stable id equal to its name,
+    an associated <label>, optional help text and a server-side
+    error message linked through aria-describedby.
+---------------------------------------------------------------- -#}
+{% macro _describedby(name, help, error) -%}
+{%- set ids = [] -%}
+{%- if help %}{% set _ = ids.append(name ~ "-help") %}{% endif -%}
+{%- if error %}{% set _ = ids.append(name ~ "-error") %}{% endif -%}
+{%- if ids %} aria-describedby="{{ ids|join(' ') }}"{% endif -%}
+{%- if error %} aria-invalid="true"{% endif -%}
+{%- endmacro %}
+
+{% macro _label(name, label, required) -%}
+<label class="field__label" for="{{ name }}">{{ label }}{% if required %} <span class="req" aria-hidden="true">*</span>{% else %} <span class="optional">(optional)</span>{% endif %}</label>
+{%- endmacro %}
+
+{% macro _messages(name, help, error) -%}
+{%- if help %}<p class="field__help" id="{{ name }}-help">{{ help }}</p>{% endif -%}
+{%- if error %}<p class="field__error" id="{{ name }}-error">{{ icon("alert", "icon icon--sm") }}<span>{{ error }}</span></p>{% endif -%}
+{%- endmacro %}
+
+{% macro field(name, label, type="text", value="", required=False, error=None, help=None, attrs={}, cls="") -%}
+<div class="field{% if error %} field--error{% endif %} {{ cls }}">
+    {{ _label(name, label, required) }}
+    <input class="input" type="{{ type }}" id="{{ name }}" name="{{ name }}"{% if value is not none and value != "" %} value="{{ value }}"{% endif %}{% if required %} required{% endif %}{{ attrs|xmlattr }}{{ _describedby(name, help, error) }}>
+    {{ _messages(name, help, error) }}
+</div>
+{%- endmacro %}
+
+{#- options: list of (value, label) pairs. -#}
+{% macro select_field(name, label, options, selected="", required=False, error=None, help=None, placeholder="Select an option", attrs={}, cls="") -%}
+<div class="field{% if error %} field--error{% endif %} {{ cls }}">
+    {{ _label(name, label, required) }}
+    <select class="input select" id="{{ name }}" name="{{ name }}"{% if required %} required{% endif %}{{ attrs|xmlattr }}{{ _describedby(name, help, error) }}>
+        {%- if placeholder %}
+        <option value="">{{ placeholder }}</option>
+        {%- endif %}
+        {%- for opt_value, opt_label in options %}
+        <option value="{{ opt_value }}"{% if opt_value|string == selected|string %} selected{% endif %}>{{ opt_label }}</option>
+        {%- endfor %}
+    </select>
+    {{ _messages(name, help, error) }}
+</div>
+{%- endmacro %}
+
+{% macro textarea_field(name, label, value="", required=False, error=None, help=None, rows=3, attrs={}, cls="") -%}
+<div class="field{% if error %} field--error{% endif %} {{ cls }}">
+    {{ _label(name, label, required) }}
+    <textarea class="input textarea" id="{{ name }}" name="{{ name }}" rows="{{ rows }}"{% if required %} required{% endif %}{{ attrs|xmlattr }}{{ _describedby(name, help, error) }}>{{ value or "" }}</textarea>
+    {{ _messages(name, help, error) }}
+</div>
+{%- endmacro %}
+
+{#- Form-level error summary: receives focus on load (autofocus) after a failed
+    submission, links every message to its field and keeps inline errors. -#}
+{% macro error_summary(errors) -%}
+{%- if errors %}
+<div class="error-summary" role="alert" tabindex="-1" autofocus aria-labelledby="error-summary-title">
+    <h2 class="error-summary__title" id="error-summary-title">{{ icon("alert") }} There is a problem</h2>
+    <ul>
+        {%- for key, message in errors.items() %}
+        <li>{% if key != "__all__" %}<a href="#{{ key }}">{{ message }}</a>{% else %}{{ message }}{% endif %}</li>
+        {%- endfor %}
+    </ul>
+</div>
+{%- endif %}
+{%- endmacro %}
+
+{#- Shared Australian state / territory options. -#}
+{% set au_states = [("VIC", "Victoria"), ("NSW", "New South Wales"), ("QLD", "Queensland"), ("SA", "South Australia"), ("WA", "Western Australia"), ("TAS", "Tasmania"), ("ACT", "Australian Capital Territory"), ("NT", "Northern Territory")] %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% set active_page = "customers" %}
+{% block title %}Customers{% endblock %}
+{% block page_header %}
+<div class="page-header"><div><p class="page-eyebrow">{{ ui.icon("users") }} Customer service</p><h1 class="page-title">Customers</h1><p class="page-subtitle">Find the correct customer before recording a delivery request.</p></div></div>
+{% endblock %}
+{% block content %}
+{% set f = form or {} %}{% set e = errors or {} %}
+<div class="grid-main-aside">
+    <section class="card" aria-labelledby="customer-list-heading">
+        <div class="card__header"><h2 class="card__title" id="customer-list-heading">Customer directory</h2></div>
+        <div class="card__body"><form action="/customers" method="get" role="search" class="filters">{{ ui.field("q", "Name, ID, email or phone", type="search", value=q, attrs={"maxlength": "100"}) }}<div class="filters__actions"><button class="btn btn--primary" type="submit">{{ ui.icon("search") }} Search</button><a class="btn btn--ghost" href="/customers">Clear</a></div></form></div>
+        <div class="table-wrap" role="region" aria-label="Customer results" tabindex="0"><table class="table"><thead><tr><th scope="col">Customer</th><th scope="col">Contact</th><th scope="col">Action</th></tr></thead><tbody>
+            {% for customer in customers %}
+            <tr><th scope="row">{{ customer.name }}<span class="table__sub">{{ customer.id }}</span></th><td>{{ customer.phone }}{% if customer.email %}<span class="table__sub">{{ customer.email }}</span>{% endif %}</td><td><a class="btn btn--secondary btn--sm" href="/requests/new?customer_id={{ customer.id }}">Create request<span class="visually-hidden"> for {{ customer.name }}</span></a></td></tr>
+            {% else %}<tr><td colspan="3">{{ ui.empty_state("No matching customers", "Search again or create a new customer using the form.", icon_name="users") }}</td></tr>{% endfor %}
+        </tbody></table></div>
+    </section>
+    <section class="card" aria-labelledby="customer-create-heading">
+        <div class="card__header"><h2 class="card__title" id="customer-create-heading">Create customer</h2></div>
+        <div class="card__body"><form action="/customers" method="post" class="form">{{ ui.csrf_field() }}{{ ui.error_summary(e) }}
+            {{ ui.field("customer_name", "Full name or business name", value=f.customer_name, required=True, error=e.customer_name, attrs={"minlength": "2", "maxlength": "100"}) }}
+            {{ ui.field("customer_phone", "Phone number", type="tel", value=f.customer_phone, required=True, error=e.customer_phone, attrs={"pattern": "\\+?[0-9 ]{8,20}", "maxlength": "20"}) }}
+            {{ ui.field("customer_email", "Email address", type="email", value=f.customer_email, error=e.customer_email, attrs={"maxlength": "254"}) }}
+            <button class="btn btn--primary" type="submit">{{ ui.icon("plus") }} Save customer</button>
+        </form></div>
+    </section>
+</div>
+{% endblock %}

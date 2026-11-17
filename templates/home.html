@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% set active_page = "home" %}
+
+{#-
+    Page 1 — Operations dashboard
+    Expected context (all optional; empty states render when absent):
+        today_label         e.g. "Saturday 31 October 2026"
+        summary             {total_requests, pending_quotations, active_deliveries, completed_deliveries}
+        pipeline            [ {key, label, count, href} ]  key: submitted|quoted|accepted|allocated|in-transit|delivered
+        recent_requests     [ {id, customer_name, pickup_suburb, delivery_suburb, requested_date, status} ]
+        awaiting_allocation [ {id, customer_name, pickup_suburb, delivery_suburb, scheduled_pickup} ]
+        in_progress         [ {id, customer_name, staff_name, status} ]
+        completed           [ {id, customer_name, completed_at} ]
+-#}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+    <div>
+        <p class="page-eyebrow">{{ ui.icon("dashboard", "icon icon--sm") }} Overview{% if today_label %} &middot; {{ today_label }}{% endif %}</p>
+        <h1 class="page-title">Operations dashboard</h1>
+        <p class="page-subtitle">Track delivery requests from quotation through allocation, pickup, payment and delivery across Greater Melbourne.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn--secondary" href="/requests">{{ ui.icon("list") }} View all requests</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+{%- set s = summary or {} %}
+{%- set stages = pipeline or [
+    {"key": "submitted",  "label": "Submitted",  "href": "/requests?status=submitted"},
+    {"key": "quoted",     "label": "Quoted",     "href": "/quotes"},
+    {"key": "accepted",   "label": "Accepted",   "href": "/allocation"},
+    {"key": "allocated",  "label": "Allocated",  "href": "/fulfilment"},
+    {"key": "in-transit", "label": "In transit", "href": "/fulfilment"},
+    {"key": "delivered",  "label": "Delivered",  "href": "/statistics"},
+] %}
+
+<section aria-labelledby="kpi-heading">
+    <h2 class="visually-hidden" id="kpi-heading">Key figures</h2>
+    <div class="kpi-grid">
+        {{ ui.kpi("Total requests", s.total_requests, "list", "navy", "All recorded delivery requests") }}
+        {{ ui.kpi("Pending quotations", s.pending_quotations, "quote", "amber", "Waiting for a price or a decision") }}
+        {{ ui.kpi("Active deliveries", s.active_deliveries, "truck", "blue", "Allocated and not yet delivered") }}
+        {{ ui.kpi("Completed deliveries", s.completed_deliveries, "check-circle", "green", "Confirmed as delivered") }}
+    </div>
+</section>
+
+<section class="section" aria-labelledby="pipeline-heading">
+    <div class="section-head">
+        <h2 class="section-title" id="pipeline-heading">Delivery pipeline</h2>
+        <span class="text-muted">Requests at each lifecycle stage</span>
+    </div>
+    <ol class="pipeline">
+        {%- for st in stages %}
+        <li>
+            <a class="pipeline__stage pipeline__stage--{{ st.key }}" href="{{ st.href }}">
+                <span class="pipeline__label">{{ st.label }}</span>
+                <span class="pipeline__count">{% if st.count is defined and st.count is not none %}{{ st.count }}{% else %}<span aria-label="Not available">—</span>{% endif %}</span>
+            </a>
+        </li>
+        {%- endfor %}
+    </ol>
+</section>
+
+<div class="section grid-main-aside">
+    <section class="card" aria-labelledby="recent-heading">
+        <div class="card__header">
+            <div>
+                <h2 class="card__title" id="recent-heading">Recent delivery requests</h2>
+                <p class="card__subtitle">Most recently recorded requests and their current status.</p>
+            </div>
+            <a class="btn btn--ghost btn--sm" href="/requests">View all {{ ui.icon("arrow-right") }}</a>
+        </div>
+        <div class="table-wrap" role="region" aria-label="Recent delivery requests (table)" tabindex="0">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">Request</th>
+                        <th scope="col">Customer</th>
+                        <th scope="col">Route</th>
+                        <th scope="col">Date</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {%- for r in recent_requests or [] %}
+                    <tr>
+                        <th scope="row" class="col-id"><a href="/requests/{{ r.id }}">{{ r.id }}<span class="visually-hidden"> — view request</span></a></th>
+                        <td>{{ r.customer_name }}</td>
+                        <td>{{ ui.route(r.pickup_suburb, r.delivery_suburb) }}</td>
+                        <td class="nowrap">{{ ui.val(r.requested_date) }}</td>
+                        <td>{{ ui.status_badge(r.status) }}</td>
+                    </tr>
+                    {%- else %}
+                    <tr class="empty-row">
+                        <td colspan="5">{{ ui.empty_state("No delivery requests yet", "Requests recorded by customers or office staff will appear here.", "/requests/new", "Record a request") }}</td>
+                    </tr>
+                    {%- endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="stack stack--sm">
+        <section class="card" aria-labelledby="attention-heading">
+            <div class="card__header">
+                <div>
+                    <h2 class="card__title" id="attention-heading">Needs attention</h2>
+                    <p class="card__subtitle">Accepted requests without delivery staff.</p>
+                </div>
+                <a class="btn btn--ghost btn--sm" href="/allocation">Allocate</a>
+            </div>
+            {%- if awaiting_allocation %}
+            <ul class="mini-list">
+                {%- for d in awaiting_allocation %}
+                <li>
+                    <span class="mini-list__main">
+                        <span>
+                            <span class="mini-list__title">{{ d.id }} &middot; {{ d.customer_name }}</span>
+                            <span class="mini-list__meta">{{ ui.route(d.pickup_suburb, d.delivery_suburb) }}{% if d.scheduled_pickup %} &middot; {{ d.scheduled_pickup }}{% endif %}</span>
+                        </span>
+                    </span>
+                    {{ ui.status_badge("Awaiting allocation") }}
+                </li>
+                {%- endfor %}
+            </ul>
+            {%- else %}
+            {{ ui.empty_state("Nothing to allocate", "Accepted quotations waiting for delivery staff appear here.", icon_name="allocate") }}
+            {%- endif %}
+        </section>
+
+        <section class="card" aria-labelledby="progress-heading">
+            <div class="card__header">
+                <h2 class="card__title" id="progress-heading">On the road</h2>
+                <a class="btn btn--ghost btn--sm" href="/fulfilment">Fulfilment</a>
+            </div>
+            {%- if in_progress %}
+            <ul class="mini-list">
+                {%- for d in in_progress %}
+                <li>
+                    <span class="mini-list__main">
+                        {{ ui.avatar(d.staff_name) }}
+                        <span>
+                            <span class="mini-list__title">{{ d.id }} &middot; {{ d.customer_name }}</span>
+                            <span class="mini-list__meta">Staff: {{ d.staff_name|default("Not recorded") }}</span>
+                        </span>
+                    </span>
+                    {{ ui.status_badge(d.status) }}
+                </li>
+                {%- endfor %}
+            </ul>
+            {%- else %}
+            {{ ui.empty_state("No deliveries in progress", "Allocated deliveries awaiting pickup or in transit appear here.", icon_name="truck") }}
+            {%- endif %}
+        </section>
+
+        <section class="card" aria-labelledby="completed-heading">
+            <div class="card__header">
+                <h2 class="card__title" id="completed-heading">Recently delivered</h2>
+                <a class="btn btn--ghost btn--sm" href="/statistics">Statistics</a>
+            </div>
+            {%- if completed %}
+            <ul class="mini-list">
+                {%- for d in completed %}
+                <li>
+                    <span class="mini-list__main">
+                        <span>
+                            <span class="mini-list__title">{{ d.id }} &middot; {{ d.customer_name }}</span>
+                            <span class="mini-list__meta">Delivered {{ d.completed_at|default("") }}</span>
+                        </span>
+                    </span>
+                    {{ ui.status_badge("Delivered") }}
+                </li>
+                {%- endfor %}
+            </ul>
+            {%- else %}
+            {{ ui.empty_state("No completed deliveries", "Deliveries confirmed by delivery staff appear here.", icon_name="check-circle") }}
+            {%- endif %}
+        </section>
+
+        <section class="card" aria-labelledby="shortcuts-heading">
+            <div class="card__header">
+                <h2 class="card__title" id="shortcuts-heading">Shortcuts</h2>
+            </div>
+            <ul class="shortcuts">
+                <li><a class="shortcut" href="/quotes"><span class="shortcut__icon">{{ ui.icon("quote") }}</span><span><span class="shortcut__title">Prepare quotations</span><span class="shortcut__text">Price submitted requests</span></span>{{ ui.icon("chevron-right", "icon icon--sm shortcut__chevron") }}</a></li>
+                <li><a class="shortcut" href="/staff"><span class="shortcut__icon">{{ ui.icon("users") }}</span><span><span class="shortcut__title">Staff availability</span><span class="shortcut__text">Record who can take deliveries</span></span>{{ ui.icon("chevron-right", "icon icon--sm shortcut__chevron") }}</a></li>
+                <li><a class="shortcut" href="/statistics"><span class="shortcut__icon">{{ ui.icon("chart") }}</span><span><span class="shortcut__title">Performance reports</span><span class="shortcut__text">Overall and per-staff statistics</span></span>{{ ui.icon("chevron-right", "icon icon--sm shortcut__chevron") }}</a></li>
+            </ul>
+        </section>
+    </div>
+</div>
+{% endblock %}

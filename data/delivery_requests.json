@@ -1,0 +1,750 @@
+[
+  {
+    "id": "REQ-DEMO-001",
+    "customer_id": "CUS-DEMO-001",
+    "recipient": {
+      "name": "Demo Recipient 01",
+      "phone": "0400000201",
+      "email": ""
+    },
+    "pickup": {
+      "street": "11 Demo Street",
+      "suburb": "Melbourne",
+      "state": "VIC",
+      "postcode": "3000"
+    },
+    "destination": {
+      "street": "51 Example Lane",
+      "suburb": "Fitzroy",
+      "state": "VIC",
+      "postcode": "3065"
+    },
+    "pickup_date": "2026-11-05",
+    "pickup_time_from": "09:00",
+    "pickup_time_to": "12:00",
+    "parcels": [
+      {
+        "id": "PAR-DEMO-001-01",
+        "description": "Fictional stationery supplies",
+        "weight_kg": "1"
+      },
+      {
+        "id": "PAR-DEMO-001-02",
+        "description": "Fictional stationery supplies",
+        "weight_kg": "1"
+      }
+    ],
+    "special_instructions": "Fictional demo booking. Call the recipient on arrival.",
+    "created_at": "2026-11-01T21:05:00+00:00",
+    "submission_token": "demo-request-submission-001",
+    "fingerprint": "d61c01652c312b0dda8337990125baef900d6413d3e60616b663d6d657d07f5c",
+    "status": "submitted",
+    "current_quote_id": null,
+    "delivery_id": null,
+    "history": [
+      {
+        "occurred_at": "2026-11-01T21:05:00+00:00",
+        "from_status": null,
+        "to_status": "submitted",
+        "description": "Delivery request recorded.",
+        "actor": "local_office_workflow"
+      }
+    ],
+    "content_fingerprint": "d61c01652c312b0dda8337990125baef900d6413d3e60616b663d6d657d07f5c"
+  },
+  {
+    "id": "REQ-DEMO-002",
+    "customer_id": "CUS-DEMO-002",
+    "recipient": {
+      "name": "Demo Recipient 02",
+      "phone": "0400000202",
+      "email": ""
+    },
+    "pickup": {
+      "street": "12 Demo Street",
+      "suburb": "Richmond",
+      "state": "VIC",
+      "postcode": "3121"
+    },
+    "destination": {
+      "street": "52 Example Lane",
+      "suburb": "Carlton",
+      "state": "VIC",
+      "postcode": "3053"
+    },
+    "pickup_date": "2026-11-06",
+    "pickup_time_from": "09:00",
+    "pickup_time_to": "12:00",
+    "parcels": [
+      {
+        "id": "PAR-DEMO-002-01",
+        "description": "Fictional book parcel",
+        "weight_kg": "1"
+      },
+      {
+        "id": "PAR-DEMO-002-02",
+        "description": "Fictional book parcel",
+        "weight_kg": "1"
+      },
+      {
+        "id": "PAR-DEMO-002-03",
+        "description": "Fictional book parcel",
+        "weight_kg": "1"
+      }
+    ],
+    "special_instructions": "Fictional demo booking. Call the recipient on arrival.",
+    "created_at": "2026-11-01T21:10:00+00:00",
+    "submission_token": "demo-request-submission-002",
+    "fingerprint": "166f972a5ecc2749c4a700faa83c3107fe4c7714280563767a202b09c1a55455",
+    "status": "submitted",
+    "current_quote_id": null,
+    "delivery_id": null,
+    "history": [
+      {
+        "occurred_at": "2026-11-01T21:10:00+00:00",
+        "from_status": null,
+        "to_status": "submitted",
+        "description": "Delivery request recorded.",
+        "actor": "local_office_workflow"
+      }
+    ],
+    "content_fingerprint": "166f972a5ecc2749c4a700faa83c3107fe4c7714280563767a202b09c1a55455"
+  },
+  {
+    "id": "REQ-DEMO-003",
+    "customer_id": "CUS-DEMO-003",
+    "recipient": {
+      "name": "Demo Recipient 03",
+      "phone": "0400000203",
+      "email": ""
+    },
+    "pickup": {
+      "street": "13 Demo Street",
+      "suburb": "Fitzroy",
+      "state": "VIC",
+      "postcode": "3065"
+    },
+    "destination": {
+      "street": "53 Example Lane",
+      "suburb": "Brunswick",
+      "state": "VIC",
+      "postcode": "3056"
+    },
+    "pickup_date": "2026-11-07",
+    "pickup_time_from": "09:00",
+    "pickup_time_to": "12:00",
+    "parcels": [
+      {
+        "id": "PAR-DEMO-003-01",
+        "description": "Fictional document boxes",
+        "weight_kg": "1"
+      }
+    ],
+    "special_instructions": "Fictional demo booking. Call the recipient on arrival.",
+    "created_at": "2026-11-01T21:15:00+00:00",
+    "submission_token": "demo-request-submission-003",
+    "fingerprint": "ea5f433b7a2b7ed488cc5fa2a52655de7014d088111bd3a3cb649919883ea95b",
+    "status": "submitted",
+    "current_quote_id": null,
+    "delivery_id": null,
+    "history": [
+      {
+        "occurred_at": "2026-11-01T21:15:00+00:00",
+        "from_status": null,
+        "to_status": "submitted",
+        "description": "Delivery request recorded.",
+        "actor": "local_office_workflow"
+      }
+    ],
+    "content_fingerprint": "ea5f433b7a2b7ed488cc5fa2a52655de7014d088111bd3a3cb649919883ea95b"
+  },
+  {
+    "id": "REQ-DEMO-004",
+    "customer_id": "CUS-DEMO-004",
+    "recipient": {
+      "name": "Demo Recipient 04",
+      "phone": "0400000204",
+      "email": ""
+    },
+    "pickup": {
+      "street": "14 Demo Street",
+      "suburb": "Carlton",
+      "state": "VIC",
+      "postcode": "3053"
+    },
+    "destination": {
+      "street": "54 Example Lane",
+      "suburb": "Southbank",
+      "state": "VIC",
+      "postcode": "3006"
+    },
+    "pickup_date": "2026-11-08",
+    "pickup_time_from": "09:00",
+    "pickup_time_to": "12:00",
+    "parcels": [
+      {
+        "id": "PAR-DEMO-004-01",
+        "description": "Fictional stationery supplies",
+        "weight_kg": "1"
+      },
+      {
+        "id": "PAR-DEMO-004-02",
+        "description": "Fictional stationery supplies",
+        "weight_kg": "1"
+      }
+    ],
+    "special_instructions": "Fictional demo booking. Call the recipient on arrival.",
+    "created_at": "2026-11-01T21:20:00+00:00",
+    "submission_token": "demo-request-submission-004",
+    "fingerprint": "03c9a0cfcbf3a62ea43b8c672adfad4cb01daf973587bc0d8f7d0627e281d933",
+    "status": "quoted",
+    "current_quote_id": "QUO-DEMO-001",
+    "delivery_id": null,
+    "history": [
+      {
+        "occurred_at": "2026-11-01T21:20:00+00:00",
+        "from_status": null,
+        "to_status": "submitted",
+        "description": "Delivery request recorded.",
+        "actor": "local_office_workflow"
+      },
+      {
+        "occurred_at": "2026-11-01T22:20:00+00:00",
+        "from_status": "submitted",
+        "to_status": "quoted",
+        "description": "Quotation QUO-DEMO-001 issued.",
+        "actor": "local_office_workflow"
+      }
+    ],
+    "content_fingerprint": "03c9a0cfcbf3a62ea43b8c672adfad4cb01daf973587bc0d8f7d0627e281d933"
+  },
+  {
+    "id": "REQ-DEMO-005",
+    "customer_id": "CUS-DEMO-005",
+    "recipient": {
+      "name": "Demo Recipient 05",
+      "phone": "0400000205",
+      "email": ""
+    },
+    "pickup": {
+      "street": "15 Demo Street",
+      "suburb": "Brunswick",
+      "state": "VIC",
+      "postcode": "3056"
+    },
+    "destination": {
+      "street": "55 Example Lane",
+      "suburb": "Melbourne",
+      "state": "VIC",
+      "postcode": "3000"
+    },
+    "pickup_date": "2026-11-04",
+    "pickup_time_from": "09:00",
+    "pickup_time_to": "12:00",
+    "parcels": [
+      {
+        "id": "PAR-DEMO-005-01",
+        "description": "Fictional book parcel",
+        "weight_kg": "1"
+      },
+      {
+        "id": "PAR-DEMO-005-02",
+        "description": "Fictional book parcel",
+        "weight_kg": "1"
+      },
+      {
+        "id": "PAR-DEMO-005-03",
+        "description": "Fictional book parcel",
+        "weight_kg": "1"
+      }
+    ],
+    "special_instructions": "Fictional demo booking. Call the recipient on arrival.",
+    "created_at": "2026-11-01T21:25:00+00:00",
+    "submission_token": "demo-request-submission-005",
+    "fingerprint": "c61058f6f5d9eccf8da11ff7570e75d9d002601076f62eb1bce6f6e895836589",
+    "status": "quoted",
+    "current_quote_id": "QUO-DEMO-003",
+    "delivery_id": null,
+    "history": [
+      {
+        "occurred_at": "2026-11-01T21:25:00+00:00",
+        "from_status": null,
+        "to_status": "submitted",
+        "description": "Delivery request recorded.",
+        "actor": "local_office_workflow"
+      },
+      {
+        "occurred_at": "2026-11-01T22:25:00+00:00",
+        "from_status": "submitted",
+        "to_status": "quoted",
+        "description": "Quotation QUO-DEMO-002 issued.",
+        "actor": "local_office_workflow"
+      },
+      {
+        "occurred_at": "2026-11-01T22:40:00+00:00",
+        "from_status": "quoted",
+        "to_status": "quoted",
+        "description": "Quotation QUO-DEMO-003 issued.",
+        "actor": "local_office_workflow"
+      }
+    ],
+    "content_fingerprint": "c61058f6f5d9eccf8da11ff7570e75d9d002601076f62eb1bce6f6e895836589"
+  },
+  {
+    "id": "REQ-DEMO-006",
+    "customer_id": "CUS-DEMO-006",
+    "recipient": {
+      "name": "Demo Recipient 06",
+      "phone": "0400000206",
+      "email": ""
+    },
+    "pickup": {
+      "street": "16 Demo Street",
+      "suburb": "Southbank",
+      "state": "VIC",
+      "postcode": "3006"
+    },
+    "destination": {
+      "street": "56 Example Lane",
+      "suburb": "Richmond",
+      "state": "VIC",
+      "postcode": "3121"
+    },
+    "pickup_date": "2026-11-05",
+    "pickup_time_from": "09:00",
+    "pickup_time_to": "12:00",
+    "parcels": [
+      {
+        "id": "PAR-DEMO-006-01",
+        "description": "Fictional document boxes",
+        "weight_kg": "1"
+      }
+    ],
+    "special_instructions": "Fictional demo booking. Call the recipient on arrival.",
+    "created_at": "2026-11-01T21:30:00+00:00",
+    "submission_token": "demo-request-submission-006",
+    "fingerprint": "f914352eeb5766ea7d1ed35e3cd01d35b2c264a34fc6f39f113a78a60ca0c80b",
+    "status": "quoted",
+    "current_quote_id": "QUO-DEMO-004",
+    "delivery_id": null,
+    "history": [
+      {
+        "occurred_at": "2026-11-01T21:30:00+00:00",
+        "from_status": null,
+        "to_status": "submitted",
+        "description": "Delivery request recorded.",
+        "actor": "local_office_workflow"
+      },
+      {
+        "occurred_at": "2026-11-01T22:30:00+00:00",
+        "from_status": "submitted",
+        "to_status": "quoted",
+        "description": "Quotation QUO-DEMO-004 issued.",
+        "actor": "local_office_workflow"
+      }
+    ],
+    "content_fingerprint": "f914352eeb5766ea7d1ed35e3cd01d35b2c264a34fc6f39f113a78a60ca0c80b"
+  },
+  {
+    "id": "REQ-DEMO-007",
+    "customer_id": "CUS-DEMO-007",
+    "recipient": {
+      "name": "Demo Recipient 07",
+      "phone": "0400000207",
+      "email": ""
+    },
+    "pickup": {
+      "street": "17 Demo Street",
+      "suburb": "Melbourne",
+      "state": "VIC",
+      "postcode": "3000"
+    },
+    "destination": {
+      "street": "57 Example Lane",
+      "suburb": "Fitzroy",
+      "state": "VIC",
+      "postcode": "3065"
+    },
+    "pickup_date": "2026-11-06",
+    "pickup_time_from": "09:00",
+    "pickup_time_to": "12:00",
+    "parcels": [
+      {
+        "id": "PAR-DEMO-007-01",
+        "description": "Fictional stationery supplies",
+        "weight_kg": "1"
+      },
+      {
+        "id": "PAR-DEMO-007-02",
+        "description": "Fictional stationery supplies",
+        "weight_kg": "1"
+      }
+    ],
+    "special_instructions": "Fictional demo booking. Call the recipient on arrival.",
+    "created_at": "2026-11-01T21:35:00+00:00",
+    "submission_token": "demo-request-submission-007",
+    "fingerprint": "d2b46e58539f67e8cb14680303ef1e8634db44ed34da6d6d2c7887616ccb3269",
+    "status": "accepted",
+    "current_quote_id": "QUO-DEMO-005",
+    "delivery_id": "DEL-DEMO-007",
+    "history": [
+      {
+        "occurred_at": "2026-11-01T21:35:00+00:00",
+        "from_status": null,
+        "to_status": "submitted",
+        "description": "Delivery request recorded.",
+        "actor": "local_office_workflow"
+      },
+      {
+        "occurred_at": "2026-11-01T22:35:00+00:00",
+        "from_status": "submitted",
+        "to_status": "quoted",
+        "description": "Quotation QUO-DEMO-005 issued.",
+        "actor": "local_office_workflow"
+      },
+      {
+        "occurred_at": "2026-11-01T23:35:00+00:00",
+        "from_status": "quoted",
+        "to_status": "accepted",
+        "description": "Customer accepted quotation QUO-DEMO-005. Delivery DEL-DEMO-007 created, awaiting allocation.",
+        "actor": "local_office_workflow"
+      }
+    ],
+    "content_fingerprint": "d2b46e58539f67e8cb14680303ef1e8634db44ed34da6d6d2c7887616ccb3269"
+  },
+  {
+    "id": "REQ-DEMO-008",
+    "customer_id": "CUS-DEMO-008",
+    "recipient": {
+      "name": "Demo Recipient 08",
+      "phone": "0400000208",
+      "email": ""
+    },
+    "pickup": {
+      "street": "18 Demo Street",
+      "suburb": "Richmond",
+      "state": "VIC",
+      "postcode": "3121"
+    },
+    "destination": {
+      "street": "58 Example Lane",
+      "suburb": "Carlton",
+      "state": "VIC",
+      "postcode": "3053"
+    },
+    "pickup_date": "2026-11-07",
+    "pickup_time_from": "09:00",
+    "pickup_time_to": "12:00",
+    "parcels": [
+      {
+        "id": "PAR-DEMO-008-01",
+        "description": "Fictional book parcel",
+        "weight_kg": "1"
+      },
+      {
+        "id": "PAR-DEMO-008-02",
+        "description": "Fictional book parcel",
+        "weight_kg": "1"
+      },
+      {
+        "id": "PAR-DEMO-008-03",
+        "description": "Fictional book parcel",
+        "weight_kg": "1"
+      }
+    ],
+    "special_instructions": "Fictional demo booking. Call the recipient on arrival.",
+    "created_at": "2026-11-01T21:40:00+00:00",
+    "submission_token": "demo-request-submission-008",
+    "fingerprint": "d4098601f8e543f32a12059e8cbf8f35d6df750b2fd8d750ae6c06f258bca4c6",
+    "status": "accepted",
+    "current_quote_id": "QUO-DEMO-006",
+    "delivery_id": "DEL-DEMO-008",
+    "history": [
+      {
+        "occurred_at": "2026-11-01T21:40:00+00:00",
+        "from_status": null,
+        "to_status": "submitted",
+        "description": "Delivery request recorded.",
+        "actor": "local_office_workflow"
+      },
+      {
+        "occurred_at": "2026-11-01T22:40:00+00:00",
+        "from_status": "submitted",
+        "to_status": "quoted",
+        "description": "Quotation QUO-DEMO-006 issued.",
+        "actor": "local_office_workflow"
+      },
+      {
+        "occurred_at": "2026-11-01T23:40:00+00:00",
+        "from_status": "quoted",
+        "to_status": "accepted",
+        "description": "Customer accepted quotation QUO-DEMO-006. Delivery DEL-DEMO-008 created, awaiting allocation.",
+        "actor": "local_office_workflow"
+      }
+    ],
+    "content_fingerprint": "d4098601f8e543f32a12059e8cbf8f35d6df750b2fd8d750ae6c06f258bca4c6"
+  },
+  {
+    "id": "REQ-DEMO-009",
+    "customer_id": "CUS-DEMO-009",
+    "recipient": {
+      "name": "Demo Recipient 09",
+      "phone": "0400000209",
+      "email": ""
+    },
+    "pickup": {
+      "street": "19 Demo Street",
+      "suburb": "Fitzroy",
+      "state": "VIC",
+      "postcode": "3065"
+    },
+    "destination": {
+      "street": "59 Example Lane",
+      "suburb": "Brunswick",
+      "state": "VIC",
+      "postcode": "3056"
+    },
+    "pickup_date": "2026-11-08",
+    "pickup_time_from": "09:00",
+    "pickup_time_to": "12:00",
+    "parcels": [
+      {
+        "id": "PAR-DEMO-009-01",
+        "description": "Fictional document boxes",
+        "weight_kg": "1"
+      }
+    ],
+    "special_instructions": "Fictional demo booking. Call the recipient on arrival.",
+    "created_at": "2026-11-01T21:45:00+00:00",
+    "submission_token": "demo-request-submission-009",
+    "fingerprint": "71a7f2fa494b337e0050d55c3a5b440c36581fb02c0a746390dd787507b4499a",
+    "status": "accepted",
+    "current_quote_id": "QUO-DEMO-007",
+    "delivery_id": "DEL-DEMO-009",
+    "history": [
+      {
+        "occurred_at": "2026-11-01T21:45:00+00:00",
+        "from_status": null,
+        "to_status": "submitted",
+        "description": "Delivery request recorded.",
+        "actor": "local_office_workflow"
+      },
+      {
+        "occurred_at": "2026-11-01T22:45:00+00:00",
+        "from_status": "submitted",
+        "to_status": "quoted",
+        "description": "Quotation QUO-DEMO-007 issued.",
+        "actor": "local_office_workflow"
+      },
+      {
+        "occurred_at": "2026-11-01T23:45:00+00:00",
+        "from_status": "quoted",
+        "to_status": "accepted",
+        "description": "Customer accepted quotation QUO-DEMO-007. Delivery DEL-DEMO-009 created, awaiting allocation.",
+        "actor": "local_office_workflow"
+      }
+    ],
+    "content_fingerprint": "71a7f2fa494b337e0050d55c3a5b440c36581fb02c0a746390dd787507b4499a"
+  },
+  {
+    "id": "REQ-DEMO-010",
+    "customer_id": "CUS-DEMO-010",
+    "recipient": {
+      "name": "Demo Recipient 10",
+      "phone": "0400000210",
+      "email": ""
+    },
+    "pickup": {
+      "street": "20 Demo Street",
+      "suburb": "Carlton",
+      "state": "VIC",
+      "postcode": "3053"
+    },
+    "destination": {
+      "street": "60 Example Lane",
+      "suburb": "Southbank",
+      "state": "VIC",
+      "postcode": "3006"
+    },
+    "pickup_date": "2026-11-01",
+    "pickup_time_from": "09:00",
+    "pickup_time_to": "12:00",
+    "parcels": [
+      {
+        "id": "PAR-DEMO-010-01",
+        "description": "Fictional stationery supplies",
+        "weight_kg": "1"
+      },
+      {
+        "id": "PAR-DEMO-010-02",
+        "description": "Fictional stationery supplies",
+        "weight_kg": "1"
+      }
+    ],
+    "special_instructions": "Fictional demo booking. Call the recipient on arrival.",
+    "created_at": "2026-10-30T21:50:00+00:00",
+    "submission_token": "demo-request-submission-010",
+    "fingerprint": "542bdd8745d58bb29429565961056323667c311ca2b1d485f7cccec2d9e0811d",
+    "status": "accepted",
+    "current_quote_id": "QUO-DEMO-008",
+    "delivery_id": "DEL-DEMO-010",
+    "history": [
+      {
+        "occurred_at": "2026-10-30T21:50:00+00:00",
+        "from_status": null,
+        "to_status": "submitted",
+        "description": "Delivery request recorded.",
+        "actor": "local_office_workflow"
+      },
+      {
+        "occurred_at": "2026-10-30T22:50:00+00:00",
+        "from_status": "submitted",
+        "to_status": "quoted",
+        "description": "Quotation QUO-DEMO-008 issued.",
+        "actor": "local_office_workflow"
+      },
+      {
+        "occurred_at": "2026-10-30T23:50:00+00:00",
+        "from_status": "quoted",
+        "to_status": "accepted",
+        "description": "Customer accepted quotation QUO-DEMO-008. Delivery DEL-DEMO-010 created, awaiting allocation.",
+        "actor": "local_office_workflow"
+      }
+    ],
+    "content_fingerprint": "542bdd8745d58bb29429565961056323667c311ca2b1d485f7cccec2d9e0811d"
+  },
+  {
+    "id": "REQ-DEMO-011",
+    "customer_id": "CUS-DEMO-001",
+    "recipient": {
+      "name": "Demo Recipient 11",
+      "phone": "0400000211",
+      "email": ""
+    },
+    "pickup": {
+      "street": "21 Demo Street",
+      "suburb": "Brunswick",
+      "state": "VIC",
+      "postcode": "3056"
+    },
+    "destination": {
+      "street": "61 Example Lane",
+      "suburb": "Melbourne",
+      "state": "VIC",
+      "postcode": "3000"
+    },
+    "pickup_date": "2026-11-05",
+    "pickup_time_from": "09:00",
+    "pickup_time_to": "12:00",
+    "parcels": [
+      {
+        "id": "PAR-DEMO-011-01",
+        "description": "Fictional book parcel",
+        "weight_kg": "1"
+      },
+      {
+        "id": "PAR-DEMO-011-02",
+        "description": "Fictional book parcel",
+        "weight_kg": "1"
+      },
+      {
+        "id": "PAR-DEMO-011-03",
+        "description": "Fictional book parcel",
+        "weight_kg": "1"
+      }
+    ],
+    "special_instructions": "Fictional demo booking. Call the recipient on arrival.",
+    "created_at": "2026-11-01T21:55:00+00:00",
+    "submission_token": "demo-request-submission-011",
+    "fingerprint": "32e19443232b685f05fb84ebbdfc5cd2aa330e06ca2e046bf7914534a0a6688b",
+    "status": "rejected",
+    "current_quote_id": "QUO-DEMO-009",
+    "delivery_id": null,
+    "history": [
+      {
+        "occurred_at": "2026-11-01T21:55:00+00:00",
+        "from_status": null,
+        "to_status": "submitted",
+        "description": "Delivery request recorded.",
+        "actor": "local_office_workflow"
+      },
+      {
+        "occurred_at": "2026-11-01T22:55:00+00:00",
+        "from_status": "submitted",
+        "to_status": "quoted",
+        "description": "Quotation QUO-DEMO-009 issued.",
+        "actor": "local_office_workflow"
+      },
+      {
+        "occurred_at": "2026-11-01T23:55:00+00:00",
+        "from_status": "quoted",
+        "to_status": "rejected",
+        "description": "Customer rejected quotation QUO-DEMO-009.",
+        "actor": "local_office_workflow"
+      }
+    ],
+    "content_fingerprint": "32e19443232b685f05fb84ebbdfc5cd2aa330e06ca2e046bf7914534a0a6688b"
+  },
+  {
+    "id": "REQ-DEMO-012",
+    "customer_id": "CUS-DEMO-002",
+    "recipient": {
+      "name": "Demo Recipient 12",
+      "phone": "0400000212",
+      "email": ""
+    },
+    "pickup": {
+      "street": "22 Demo Street",
+      "suburb": "Southbank",
+      "state": "VIC",
+      "postcode": "3006"
+    },
+    "destination": {
+      "street": "62 Example Lane",
+      "suburb": "Richmond",
+      "state": "VIC",
+      "postcode": "3121"
+    },
+    "pickup_date": "2026-11-06",
+    "pickup_time_from": "09:00",
+    "pickup_time_to": "12:00",
+    "parcels": [
+      {
+        "id": "PAR-DEMO-012-01",
+        "description": "Fictional document boxes",
+        "weight_kg": "1"
+      }
+    ],
+    "special_instructions": "Fictional demo booking. Call the recipient on arrival.",
+    "created_at": "2026-11-01T22:00:00+00:00",
+    "submission_token": "demo-request-submission-012",
+    "fingerprint": "33889572e6a807b2720a6a648906b157e24901e6e37bb3c5432e99f7c8ac58f6",
+    "status": "cancelled",
+    "current_quote_id": "QUO-DEMO-010",
+    "delivery_id": null,
+    "history": [
+      {
+        "occurred_at": "2026-11-01T22:00:00+00:00",
+        "from_status": null,
+        "to_status": "submitted",
+        "description": "Delivery request recorded.",
+        "actor": "local_office_workflow"
+      },
+      {
+        "occurred_at": "2026-11-01T23:00:00+00:00",
+        "from_status": "submitted",
+        "to_status": "quoted",
+        "description": "Quotation QUO-DEMO-010 issued.",
+        "actor": "local_office_workflow"
+      },
+      {
+        "occurred_at": "2026-11-02T00:00:00+00:00",
+        "from_status": "quoted",
+        "to_status": "cancelled",
+        "description": "Demo request cancelled; quotation and history retained.",
+        "actor": "local_office_workflow"
+      }
+    ],
+    "content_fingerprint": "33889572e6a807b2720a6a648906b157e24901e6e37bb3c5432e99f7c8ac58f6"
+  }
+]

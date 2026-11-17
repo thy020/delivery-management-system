@@ -1,0 +1,238 @@
+<!doctype html>
+{#- Theme: read from the "theme" cookie set by the GET /theme route (no JavaScript).
+    Values: light | dark | system (default, follows the operating system). -#}
+{%- set theme = request.cookies.get("theme", "system") if request is defined else "system" -%}
+{%- set theme = theme if theme in ["light", "dark", "system"] else "system" -%}
+{%- set here = (request.full_path if request.query_string else request.path) if request is defined else "/" -%}
+<html lang="en-AU" data-theme="{{ theme }}">
+{#-
+    Shared layout for all eight DMS pages (design system v2).
+
+    Child templates set:
+        {% set active_page = "requests" %}      (top of file, before blocks)
+        {% block title %} … {% endblock %}
+        {% block breadcrumb %} … {% endblock %}  (optional extra crumbs)
+        {% block page_header %} … {% endblock %} (title, eyebrow, actions)
+        {% block content %} … {% endblock %}
+
+    Optional context supplied by the backend:
+        current_user   – object/dict with .name and .role (placeholder shown if absent)
+        request.cookies["theme"] – "light" | "dark" | "system" (set by GET /theme)
+        sample_data    – True when the page is rendered with demonstration records
+        get_flashed_messages(with_categories=true) – Flask flash messages
+
+    Navigation paths match the routes registered in app.py; the list shown depends on the signed-in role.
+-#}
+{%- import "_macros.html" as ui -%}
+{%- set active_page = active_page|default("home") -%}
+{%- set nav_groups = [
+    ("Overview", [
+        ("home",        "/",             "dashboard",   "Dashboard",            "Home"),
+    ]),
+    ("Requests and quotes", [
+        ("customers",   "/customers",    "users",       "Customers",            "Customers"),
+        ("request_new", "/requests/new", "plus-square", "New Delivery Request", "New"),
+        ("requests",    "/requests",     "list",        "Delivery Requests",    "Requests"),
+        ("quotes",      "/quotes",       "quote",       "Quotations",           "Quotes"),
+    ]),
+    ("Delivery operations", [
+        ("allocation",  "/allocation",   "allocate",    "Staff Allocation",     "Allocate"),
+        ("fulfilment",  "/fulfilment",   "truck",       "Fulfilment",           "Fulfil"),
+    ]),
+    ("Workforce and insights", [
+        ("staff",       "/staff",        "users",       "Staff Management",     "Staff"),
+        ("statistics",  "/statistics",   "chart",       "Statistics",           "Stats"),
+    ]),
+] -%}
+
+{%- if active_role is defined -%}
+    {%- if is_owner -%}
+        {%- set nav_groups = [
+            ("Business", [
+                ("home", "/", "dashboard", "Overview", "Overview"),
+                ("statistics", "/statistics", "chart", "Statistics", "Statistics")
+            ])
+        ] -%}
+
+    {%- elif is_office -%}
+        {%- set nav_groups = [
+            ("Customer service", [
+                ("customers", "/customers", "users", "Customers", "Customers"),
+                ("request_new", "/requests/new", "plus-square", "New Delivery Request", "New"),
+                ("requests", "/requests", "list", "Delivery Requests", "Requests"),
+                ("quotes", "/quotes", "quote", "Quotations", "Quotes"),
+                ("allocation", "/allocation", "allocate", "Staff allocation", "Allocate"),
+                ("fulfilment", "/fulfilment", "truck", "Fulfilment", "Fulfilment")
+            ]),
+            ("Workforce and insights", [
+                ("staff", "/staff", "users", "Staff management", "Staff"),
+                ("statistics", "/statistics", "chart", "Statistics", "Stats")
+            ])
+        ] -%}
+
+    {%- elif is_customer -%}
+        {%- set nav_groups = [
+            ("My deliveries", [
+                ("requests", "/requests", "list", "My requests", "Requests"),
+                ("request_new", "/requests/new", "plus-square", "New request", "New"),
+                ("quotes", "/quotes", "quote", "My quotations", "Quotes")
+            ])
+        ] -%}
+
+    {%- elif is_delivery_staff -%}
+        {%- set nav_groups = [
+            ("Delivery work", [
+                ("assigned_deliveries", "/assigned-deliveries", "truck", "Assigned deliveries", "Deliveries"),
+                ("fulfilment", "/fulfilment", "truck", "Fulfilment", "Fulfilment"),
+                ("staff", "/staff", "users", "My availability", "Availability")
+            ])
+        ] -%}
+
+    {%- else -%}
+        {%- set nav_groups = [] -%}
+    {%- endif -%}
+{%- endif -%}
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Your Order We Deliver — Delivery Management System for parcel requests, quotations, staff allocation, fulfilment and reporting.">
+    <meta name="color-scheme" content="{{ {'light': 'light', 'dark': 'dark'}.get(theme, 'light dark') }}">
+    <meta name="theme-color" content="#14213D">
+    <title>{% block title %}Delivery Management System{% endblock %} | Your Order We Deliver</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+    <link rel="preload" href="{{ url_for('static', filename='fonts/InterVariable-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <div class="app">
+        <aside class="sidebar" aria-label="Application">
+            <a class="brand" href="/">
+                <span class="brand__mark">{{ ui.icon("logo") }}</span>
+                <span class="brand__text">
+                    <span class="brand__name">Your Order We Deliver</span>
+                    <span class="brand__tag">Delivery Management</span>
+                </span>
+            </a>
+
+            <nav class="nav" aria-label="Main navigation">
+                {%- for group_label, items in nav_groups %}
+                <div class="nav__group">
+                    <span class="nav__heading" id="nav-group-{{ loop.index }}">{{ group_label }}</span>
+                    <ul class="nav__list" aria-labelledby="nav-group-{{ loop.index }}">
+                        {%- for key, href, icon_name, label, short in items %}
+                        <li>
+                            <a class="nav__link{% if key == active_page %} is-active{% endif %}" href="{{ href }}"{% if key == active_page %} aria-current="page"{% endif %}>
+                                {{ ui.icon(icon_name, "icon nav__icon") }}
+                                <span class="nav__label">{{ label }}</span>
+                                <span class="nav__short" aria-hidden="true">{{ short }}</span>
+                            </a>
+                        </li>
+                        {%- endfor %}
+                    </ul>
+                </div>
+                {%- endfor %}
+            </nav>
+
+            <div class="sidebar__card">
+                <strong>{{ ui.icon("map-pin", "icon icon--sm") }} Greater Melbourne</strong>
+                <p>Parcel pickup and delivery across the Greater Melbourne service area.</p>
+            </div>
+        </aside>
+
+        <div class="app__main">
+            <header class="topbar">
+                <nav class="breadcrumb topbar__crumbs" aria-label="Breadcrumb">
+                    <ol>
+                        {%- if active_page == "home" %}
+                        <li><span aria-current="page">Dashboard</span></li>
+                        {%- else %}
+                        <li><a href="/">Dashboard</a></li>
+                        {%- endif %}
+                        {%- block breadcrumb %}{% endblock %}
+                    </ol>
+                </nav>
+
+                {% if active_role is not defined or is_office or is_customer %}<form class="topbar__search" action="/requests" method="get" role="search" aria-label="Search delivery requests">
+                    {{ ui.icon("search") }}
+                    <label class="visually-hidden" for="global-search">Search requests by ID or customer</label>
+                    <input class="input" type="search" id="global-search" name="q" placeholder="Search requests…" maxlength="100" autocomplete="off">
+                </form>{% endif %}
+
+                <div class="topbar__actions">
+                    <nav class="theme-switch" aria-label="Colour theme">
+                        {%- for mode, icon_name, label in [("light", "sun", "Light"), ("system", "monitor", "System"), ("dark", "moon", "Dark")] %}
+                        <a class="theme-switch__option" href="/theme?{{ {'mode': mode, 'next': here}|urlencode }}" title="{{ label }} theme"{% if theme == mode %} aria-current="true"{% endif %}>
+                            {{ ui.icon(icon_name, "icon icon--sm") }}<span class="visually-hidden">{{ label }} theme{% if theme == mode %} (selected){% endif %}</span>
+                        </a>
+                        {%- endfor %}
+                    </nav>
+                    {%- if active_page != "request_new" and (active_role is not defined or is_office or is_customer) %}
+                    <a class="btn btn--primary btn--sm" href="/requests/new">{{ ui.icon("plus") }} New request</a>
+                    {%- endif %}
+                    <div class="user-chip">
+                        {%- if current_user and current_user.name %}
+                        {{ ui.avatar(current_user.name, "avatar") }}
+                        <span class="user-chip__text">
+                            <span class="user-chip__name">{{ current_user.name }}</span>
+                            <span class="user-chip__role">{{ current_user.role|default("Role not assigned") }}</span>
+                        </span>
+                        {%- else %}
+                        <span class="avatar" aria-hidden="true">{{ ui.icon("user") }}</span>
+                        <span class="user-chip__text">
+                            <span class="user-chip__name">Not signed in</span>
+                            <span class="user-chip__role">Please log in</span>
+                        </span>
+                        {%- endif %}
+                    </div>
+                    {% if current_user %}
+                    {% if assigned_roles|default([])|length > 1 %}
+                    <form action="/role" method="post" class="inline-form">
+                        {{ ui.csrf_field() }}
+                        <label class="visually-hidden" for="active-role">Assigned role</label>
+                        <select class="input select" id="active-role" name="role">{% for role in assigned_roles %}<option value="{{ role.value }}"{% if role.value == active_role %} selected{% endif %}>{{ role.label }}</option>{% endfor %}</select>
+                        <button class="btn btn--secondary btn--sm" type="submit">Switch role</button>
+                    </form>
+                    {% endif %}
+                    <form action="/logout" method="post" class="inline-form">{{ ui.csrf_field() }}<button class="btn btn--secondary btn--sm" type="submit">Log out</button></form>
+                    {% endif %}
+                </div>
+            </header>
+
+            <main id="main-content" class="content" tabindex="-1">
+                {%- if sample_data %}
+                <div class="alert alert--info alert--compact">
+                    {{ ui.icon("info") }}
+                    <p><strong>Sample data.</strong> Records on this page are illustrative only for frontend preview. They are not stored and no operation has been performed.</p>
+                </div>
+                {%- endif %}
+
+                {#- Feedback region — populated by Flask flash() after POST-redirect-GET. -#}
+                {%- set flashes = get_flashed_messages(with_categories=true) if get_flashed_messages is defined else [] %}
+                {%- if flashes %}
+                <div class="flash-region">
+                    {%- for category, message in flashes %}
+                    {%- set tone = {"success": "success", "error": "error", "danger": "error", "warning": "warning"}.get(category, "info") %}
+                    <div class="alert alert--{{ tone }}" role="{{ 'alert' if tone == 'error' else 'status' }}">
+                        {{ ui.icon({"success": "check-circle", "error": "alert", "warning": "alert"}.get(tone, "info")) }}
+                        <p>{{ message }}</p>
+                    </div>
+                    {%- endfor %}
+                </div>
+                {%- endif %}
+
+                {% block page_header %}{% endblock %}
+
+                {% block content %}{% endblock %}
+            </main>
+
+            <footer class="footer">
+                <p>&copy; Your Order We Deliver &middot; Delivery Management System</p>
+                <p>SWE30003 Software Architectures and Design</p>
+            </footer>
+        </div>
+    </div>
+</body>
+</html>

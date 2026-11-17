@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% set active_page = "allocation" %}
+
+{#-
+    Page 5 — Staff allocation
+    Routes:
+        GET  /allocation?request_id=<id>   overview + allocation form
+        POST /allocations                  allocate a delivery staff member to an accepted request
+
+    Expected context (all optional):
+        summary            {awaiting_allocation, allocated, available_staff}
+        accepted_requests  [ {id, customer_name, pickup_suburb, delivery_suburb, scheduled_pickup, allocation_status, can_allocate} ]
+        available_staff    [ {id, name, availability, period} ]   period e.g. "Mon 2 Nov, 08:00–16:00"
+        eligible_staff     [ {id, name} ]   staff the backend considers eligible for the form (defaults to available_staff)
+        allocations        [ {id, request_id, staff_name, scheduled_pickup, allocated_at, status} ]
+        selected_request_id, form, errors
+
+    Eligibility, availability and double-booking checks are enforced by the backend.
+-#}
+
+{% block title %}Staff Allocation{% endblock %}
+
+{% block breadcrumb %}
+<li><span aria-current="page">Staff allocation</span></li>
+{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+    <div>
+        <p class="page-eyebrow">{{ ui.icon("allocate", "icon icon--sm") }} Delivery operations</p>
+        <h1 class="page-title">Staff allocation</h1>
+        <p class="page-subtitle">Assign accepted delivery requests to available delivery staff for pickup and delivery.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn--secondary" href="/staff">{{ ui.icon("calendar") }} Manage availability</a>
+    </div>
+</div>
+{{ ui.workflow("allocate") }}
+{% endblock %}
+
+{% block content %}
+{%- set s = summary or {} %}
+{%- set f = form or {} %}
+{%- set e = errors or {} %}
+{%- set chosen = f.request_id or selected_request_id or "" %}
+{%- set staff_for_form = eligible_staff if eligible_staff is defined else (available_staff or []) %}
+{%- set waiting = [] %}
+{%- for r in accepted_requests or [] %}{% if r.can_allocate %}{% set _ = waiting.append((r.id, r.id ~ " — " ~ r.customer_name)) %}{% endif %}{% endfor %}
+
+<section aria-labelledby="alloc-kpi-heading">
+    <h2 class="visually-hidden" id="alloc-kpi-heading">Allocation summary</h2>
+    <div class="kpi-grid kpi-grid--3">
+        {{ ui.kpi("Awaiting allocation", s.awaiting_allocation, "clock", "amber", "Accepted, no staff assigned") }}
+        {{ ui.kpi("Allocated deliveries", s.allocated, "allocate", "blue", "Assigned to delivery staff") }}
+        {{ ui.kpi("Available staff", s.available_staff, "users", "green", "Recorded as available") }}
+    </div>
+</section>
+
+<div class="section grid-main-aside">
+    <div class="stack">
+        <section class="card" aria-labelledby="accepted-heading">
+            <div class="card__header">
+                <div>
+                    <h2 class="card__title" id="accepted-heading">Accepted requests</h2>
+                    <p class="card__subtitle">Requests whose quotation has been accepted by the customer.</p>
+                </div>
+            </div>
+            <div class="table-wrap" role="region" aria-label="Accepted requests (table)" tabindex="0">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Request</th>
+                            <th scope="col">Customer</th>
+                            <th scope="col">Route</th>
+                            <th scope="col">Scheduled pickup</th>
+                            <th scope="col">Allocation</th>
+                            <th scope="col" class="col-actions"><span class="visually-hidden">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {%- for r in accepted_requests or [] %}
+                        {%- set is_sel = r.id|string == chosen|string %}
+                        <tr{% if is_sel %} class="is-selected"{% endif %}>
+                            <th scope="row" class="col-id">{{ r.id }}</th>
+                            <td>{{ r.customer_name }}</td>
+                            <td>{{ ui.route(r.pickup_suburb, r.delivery_suburb) }}</td>
+                            <td class="nowrap">{{ ui.val(r.scheduled_pickup) }}</td>
+                            <td>{{ ui.status_badge(r.allocation_status) }}</td>
+                            <td class="col-actions">
+                                {%- if is_sel %}
+                                <span class="badge badge--selected">Selected</span>
+                                {%- elif r.can_allocate %}
+                                <a class="btn btn--secondary btn--sm" href="/allocation?request_id={{ r.id }}#allocation-form-heading">Allocate<span class="visually-hidden"> request {{ r.id }}</span></a>
+                                {%- endif %}
+                            </td>
+                        </tr>
+                        {%- else %}
+                        <tr class="empty-row">
+                            <td colspan="6">{{ ui.empty_state("No accepted requests", "Requests appear here once the customer accepts the quotation.", "/quotes", "View quotations", "check-circle") }}</td>
+                        </tr>
+                        {%- endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card" aria-labelledby="staff-avail-heading">
+            <div class="card__header">
+                <div>
+                    <h2 class="card__title" id="staff-avail-heading">Delivery staff availability</h2>
+                    <p class="card__subtitle">Active delivery staff and their recorded availability periods.</p>
+                </div>
+            </div>
+            <div class="table-wrap" role="region" aria-label="Delivery staff availability (table)" tabindex="0">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Staff member</th>
+                            <th scope="col">Availability</th>
+                            <th scope="col">Time period</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {%- for st in available_staff or [] %}
+                        <tr>
+                            <th scope="row"><span class="person">{{ ui.avatar(st.name) }}<span>{{ st.name }}<span class="table__sub">{{ st.id }}</span></span></span></th>
+                            <td>{{ ui.status_badge(st.availability) }}</td>
+                            <td>{{ ui.val(st.period) }}</td>
+                        </tr>
+                        {%- else %}
+                        <tr class="empty-row">
+                            <td colspan="3">{{ ui.empty_state("No staff availability recorded", "Record availability periods on the Staff management page.", "/staff", "Go to staff management", "users") }}</td>
+                        </tr>
+                        {%- endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <section class="card sticky-aside" aria-labelledby="allocation-form-heading">
+        <div class="card__header">
+            <div>
+                <h2 class="card__title" id="allocation-form-heading">Allocate delivery</h2>
+                <p class="card__subtitle">Assign one accepted request to one staff member.</p>
+            </div>
+        </div>
+        <div class="card__body">
+            {%- if waiting and staff_for_form %}
+            <form class="form" action="/allocations" method="post">
+                {{ ui.csrf_field() }}
+                {{ ui.error_summary(e) }}
+                {{ ui.select_field("request_id", "Accepted request", waiting, selected=chosen, required=True, error=e.request_id, placeholder="Select a request") }}
+                {%- set staff_options = [] %}
+                {%- for st in staff_for_form %}{% set _ = staff_options.append((st.id, st.name ~ " (" ~ st.id ~ ")")) %}{% endfor %}
+                {{ ui.select_field("staff_id", "Delivery staff member", staff_options, selected=f.staff_id, required=True, error=e.staff_id,
+                                   placeholder="Select a staff member", help="Only staff recorded as available are listed. The system confirms availability when you allocate.") }}
+                {{ ui.field("scheduled_pickup", "Scheduled pickup", type="datetime-local", value=f.scheduled_pickup, required=True, error=e.scheduled_pickup) }}
+                {{ ui.textarea_field("allocation_notes", "Notes for the delivery staff member", value=f.allocation_notes, error=e.allocation_notes, rows=2, attrs={"maxlength": "300"}) }}
+                <div class="form-actions">
+                    <button class="btn btn--secondary" type="reset">Clear</button>
+                    <button class="btn btn--primary" type="submit">{{ ui.icon("allocate") }} Assign staff</button>
+                </div>
+            </form>
+            {%- elif not waiting %}
+            {{ ui.empty_state("Nothing waiting for allocation", "The allocation form becomes available when an accepted request has not yet been assigned.", icon_name="allocate") }}
+            {%- else %}
+            <div class="alert alert--warning">
+                {{ ui.icon("alert") }}
+                <p>No delivery staff are currently available. Update availability on the <a href="/staff">Staff management</a> page before allocating.</p>
+            </div>
+            {%- endif %}
+        </div>
+    </section>
+</div>
+
+<section class="section card" aria-labelledby="records-heading">
+    <div class="card__header">
+        <div>
+            <h2 class="card__title" id="records-heading">Allocation records</h2>
+            <p class="card__subtitle">Deliveries already assigned to delivery staff.</p>
+        </div>
+    </div>
+    <div class="table-wrap" role="region" aria-label="Allocation records (table)" tabindex="0">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">Allocation</th>
+                    <th scope="col">Request</th>
+                    <th scope="col">Staff member</th>
+                    <th scope="col">Scheduled pickup</th>
+                    <th scope="col">Allocated on</th>
+                    <th scope="col">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {%- for a in allocations or [] %}
+                <tr>
+                    <th scope="row" class="col-id">{{ a.id }}</th>
+                    <td class="nowrap">{{ a.request_id }}</td>
+                    <td><span class="person">{{ ui.avatar(a.staff_name) }}<span>{{ a.staff_name }}</span></span></td>
+                    <td class="nowrap">{{ ui.val(a.scheduled_pickup) }}</td>
+                    <td class="nowrap">{{ ui.val(a.allocated_at) }}</td>
+                    <td>{{ ui.status_badge(a.status) }}</td>
+                </tr>
+                {%- else %}
+                <tr class="empty-row">
+                    <td colspan="6">{{ ui.empty_state("No allocations yet", "Allocations are listed here after a staff member is assigned.", icon_name="allocate") }}</td>
+                </tr>
+                {%- endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

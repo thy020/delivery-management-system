@@ -1,0 +1,2 @@
+Flask>=3.1.2,<3.2
+tzdata>=2025.2; sys_platform == "win32"

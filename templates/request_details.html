@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% set active_page = "requests" %}
+{% block title %}Request {{ item.id }}{% endblock %}
+{% block breadcrumb %}<li><a href="/requests">Delivery requests</a></li><li><span aria-current="page">{{ item.id }}</span></li>{% endblock %}
+{% block page_header %}
+<div class="page-header"><div><p class="page-eyebrow">Delivery request</p><h1 class="page-title">{{ item.customer_name }}</h1><p class="page-subtitle">{{ item.id }} · {{ ui.status_badge(item.status) }}</p></div><div class="page-actions">
+{% if item.can_edit %}<a class="btn btn--secondary" href="/requests/{{ item.id }}/edit">{{ ui.icon("edit") }} Edit request</a>{% endif %}
+{% if item.can_quote %}<a class="btn btn--primary" href="/quotes?request_id={{ item.id }}">{{ ui.icon("quote") }} {{ "Revise quotation" if item.current_quote_id else "Prepare quotation" }}</a>{% endif %}
+{% if item.can_cancel %}{{ ui.confirm_action("/requests/" ~ item.id ~ "/cancel", "Cancel", item.id, "Cancel this request? Its history will be retained.", "Yes, cancel request") }}{% endif %}
+</div></div>{% if is_office %}{{ ui.workflow("quote" if item.current_quote_id else "request") }}{% endif %}
+{% endblock %}
+{% block content %}
+{% if item.delivery_id %}<div class="alert alert--success">{{ ui.icon("check-circle") }}<p>Quotation accepted. <a href="/deliveries/{{ item.delivery_id }}">View Delivery {{ item.delivery_id }}</a> for its current progress.</p></div>{% endif %}
+<div class="section grid-main-aside">
+    <section class="card" aria-labelledby="request-details-heading"><div class="card__header"><h2 class="card__title" id="request-details-heading">Request details</h2></div><div class="card__body"><dl class="details-list">
+        <dt>Customer</dt><dd>{{ item.customer_name }} · {{ item.customer_phone }}<span class="table__sub">{{ item.customer_id }}</span></dd>
+        <dt>Pickup</dt><dd>{{ item.pickup_address }}</dd><dt>Requested date</dt><dd>{{ item.pickup_date }}{% if item.pickup_window %} · {{ item.pickup_window }}{% endif %}</dd>
+        <dt>Recipient</dt><dd>{{ item.recipient.name }} · {{ item.recipient.phone }}</dd><dt>Destination</dt><dd>{{ item.delivery_address }}</dd>
+        <dt>Parcels</dt><dd>{{ item.parcel_count }} · {{ item.parcel_description }}{% if item.parcel_weight_kg %} · {{ item.parcel_weight_kg }} kg total{% endif %}</dd>
+        <dt>Instructions</dt><dd>{{ ui.val(item.special_instructions) }}</dd>
+    </dl></div></section>
+    <section class="card" aria-labelledby="request-history-heading"><div class="card__header"><h2 class="card__title" id="request-history-heading">Status history</h2></div><div class="card__body"><ol class="timeline">{% for event in item.history %}<li class="timeline__item"><span class="timeline__marker">{{ loop.index }}</span><div><p class="timeline__label">{{ event.description }}</p><p class="timeline__meta"><time datetime="{{ event.occurred_at }}">{{ event.occurred_at }}</time></p></div></li>{% endfor %}</ol></div></section>
+</div>
+<section class="section card" aria-labelledby="request-quotes-heading"><div class="card__header"><h2 class="card__title" id="request-quotes-heading">Quotation history</h2><a class="btn btn--ghost btn--sm" href="/quotes?request_id={{ item.id }}">View quotations</a></div><div class="table-wrap"><table class="table"><thead><tr><th scope="col">Quote</th><th scope="col">Amount</th><th scope="col">Pickup estimate</th><th scope="col">Delivery estimate</th><th scope="col">Outcome</th></tr></thead><tbody>
+{% for quote in quotes %}<tr><th scope="row">{{ quote.id }}{% if quote.id == item.current_quote_id %}<span class="table__sub">Current quotation</span>{% endif %}</th><td>{{ ui.aud(quote.amount) }}</td><td>{{ quote.estimated_pickup }}</td><td>{{ quote.estimated_delivery }}</td><td>{{ ui.status_badge(quote.status) }}{% if quote.notes %}<span class="table__sub">{{ quote.notes }}</span>{% endif %}</td></tr>{% else %}<tr><td colspan="5">No quotation has been issued.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

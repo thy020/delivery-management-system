@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% set active_page = "staff" %}
+
+{#-
+    Page 7 — Staff management
+    Routes:
+        GET  /staff?edit=<staff_id>&q=&status=
+        POST /staff                               add a delivery staff member
+        POST /staff/<staff_id>                    update staff details
+        POST /staff/availability                  record an availability period (staff chosen in the form)
+        POST /staff/<staff_id>/deactivate         record departure / deactivate
+
+    Expected context (all optional):
+        summary         {total, available, unavailable, active}
+        staff           [ {id, name, phone, email, employment_status, availability, active_deliveries,
+                           can_edit, can_deactivate, deactivate_blocked_reason} ]
+        editing_staff   {id, name, phone, email, start_date}   when present, the form switches to edit mode
+        staff_options   [ (id, label) ]   active staff for the availability form (defaults to staff list)
+        filters         {q, status}
+        form, errors
+
+    Deactivation keeps historical delivery records. The backend must refuse
+    deactivation while the staff member has active assignments.
+-#}
+
+{% block title %}Staff Management{% endblock %}
+
+{% block breadcrumb %}
+<li><span aria-current="page">Staff management</span></li>
+{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+    <div>
+        <p class="page-eyebrow">{{ ui.icon("users", "icon icon--sm") }} Workforce and insights</p>
+        <h1 class="page-title">Staff management</h1>
+        <p class="page-subtitle">Maintain the delivery staff directory, record availability and manage workforce changes.</p>
+    </div>
+    {%- if can_manage_staff is not defined or can_manage_staff %}
+    <div class="page-actions">
+        <a class="btn btn--secondary" href="/staff#staff-form-heading">{{ ui.icon("plus") }} Add staff member</a>
+    </div>
+    {%- endif %}
+</div>
+{% endblock %}
+
+{% block content %}
+{%- set s = summary or {} %}
+{%- set f = form or {} %}
+{%- set e = errors or {} %}
+{%- set ed = editing_staff or {} %}
+{%- set flt = filters or {} %}
+{%- set availability_options = staff_options or [] %}
+{%- if not availability_options %}
+    {%- for st in staff or [] %}{% if st.can_edit %}{% set _ = availability_options.append((st.id, st.name ~ " (" ~ st.id ~ ")")) %}{% endif %}{% endfor %}
+{%- endif %}
+
+<section aria-labelledby="staff-kpi-heading">
+    <h2 class="visually-hidden" id="staff-kpi-heading">Staff summary</h2>
+    <div class="kpi-grid">
+        {{ ui.kpi("Total staff", s.total, "users", "navy", "All staff records") }}
+        {{ ui.kpi("Available now", s.available, "check-circle", "green", "Can take deliveries") }}
+        {{ ui.kpi("Unavailable", s.unavailable, "clock", "amber", "Leave or off shift") }}
+        {{ ui.kpi("Active employees", s.active, "user", "blue", "Currently employed") }}
+    </div>
+</section>
+
+<section class="section card" aria-labelledby="directory-heading">
+    <div class="card__header">
+        <div>
+            <h2 class="card__title" id="directory-heading">Staff directory</h2>
+            <p class="card__subtitle">Delivery staff, their employment status and current availability.</p>
+        </div>
+        <form class="toolbar" action="/staff" method="get" role="search" aria-label="Search staff">
+            <label class="visually-hidden" for="staff_q">Search staff by name or ID</label>
+            <input class="input" type="search" id="staff_q" name="q" value="{{ flt.q|default('') }}" placeholder="Name or staff ID" maxlength="100">
+            <label class="visually-hidden" for="staff_status">Employment status</label>
+            <select class="input select" id="staff_status" name="status">
+                <option value="">All statuses</option>
+                {%- for v, label in [("active", "Active"), ("inactive", "Inactive")] %}
+                <option value="{{ v }}"{% if flt.status == v %} selected{% endif %}>{{ label }}</option>
+                {%- endfor %}
+            </select>
+            <button class="btn btn--secondary" type="submit">{{ ui.icon("search") }} Search</button>
+        </form>
+    </div>
+    <div class="table-wrap" role="region" aria-label="Staff directory (table)" tabindex="0">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">Staff member</th>
+                    <th scope="col">Contact</th>
+                    <th scope="col">Employment</th>
+                    <th scope="col">Availability</th>
+                    <th scope="col" class="num">Active deliveries</th>
+                    <th scope="col" class="col-actions">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {%- for st in staff or [] %}
+                <tr{% if ed.id and st.id|string == ed.id|string %} class="is-selected"{% endif %}>
+                    <th scope="row">
+                        <span class="person">{{ ui.avatar(st.name, "avatar") }}<span>{{ st.name }}<span class="table__sub">{{ st.id }}</span></span></span>
+                    </th>
+                    <td>{{ ui.val(st.phone) }}{% if st.email %}<span class="table__sub">{{ st.email }}</span>{% endif %}</td>
+                    <td>{{ ui.status_badge(st.employment_status) }}</td>
+                    <td>{{ ui.status_badge(st.availability) }}</td>
+                    <td class="num">{{ ui.val(st.active_deliveries) }}</td>
+                    <td class="col-actions">
+                        <div class="actions">
+                            {%- if st.can_edit %}
+                            <a class="btn btn--ghost btn--sm" href="/staff?edit={{ st.id }}#staff-form-heading">{{ ui.icon("edit") }} Edit<span class="visually-hidden"> {{ st.name }}</span></a>
+                            {%- endif %}
+                            {%- if st.can_deactivate %}
+                            {{ ui.confirm_action("/staff/" ~ st.id ~ "/deactivate", "Deactivate", st.name,
+                                                 "Deactivate " ~ st.name ~ "? Their delivery history is kept.", "Yes, deactivate") }}
+                            {%- elif st.deactivate_blocked_reason %}
+                            <span class="table__sub">{{ st.deactivate_blocked_reason }}</span>
+                            {%- endif %}
+                        </div>
+                    </td>
+                </tr>
+                {%- else %}
+                <tr class="empty-row">
+                    <td colspan="6">{{ ui.empty_state("No staff records", "Add delivery staff to begin recording availability and allocating deliveries.", "/staff#staff-form-heading", "Add staff member", "users") }}</td>
+                </tr>
+                {%- endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card__footer">
+        <p class="backend-note">{{ ui.icon("info") }}<span>Deactivating a staff member keeps their delivery history. Staff with active deliveries cannot be deactivated until those deliveries are reassigned or completed.</span></p>
+    </div>
+</section>
+
+<div class="section grid-2">
+    {%- if can_manage_staff is not defined or can_manage_staff %}
+    <section class="card" aria-labelledby="staff-form-heading">
+        <div class="card__header">
+            <div>
+                <h2 class="card__title" id="staff-form-heading">{% if ed.id %}Edit staff member {{ ed.id }}{% else %}Add staff member{% endif %}</h2>
+                <p class="card__subtitle">{% if ed.id %}Update contact details for {{ ed.name }}.{% else %}Create a new delivery staff record.{% endif %}</p>
+            </div>
+        </div>
+        <div class="card__body">
+            <form class="form" action="{% if ed.id %}/staff/{{ ed.id }}{% else %}/staff{% endif %}" method="post">
+                {{ ui.csrf_field() }}
+                {%- if not f.availability_form %}{{ ui.error_summary(e) }}{% endif %}
+                <div class="form-grid">
+                    {%- if ed.id %}
+                    {{ ui.field("staff_id_display", "Staff ID", value=ed.id, attrs={"readonly": "readonly"}, help="Assigned by the system and cannot be changed.") }}
+                    {%- endif %}
+                    {{ ui.field("staff_name", "Full name", value=f.staff_name or ed.name, required=True, error=e.staff_name,
+                                attrs={"autocomplete": "off", "maxlength": "100", "minlength": "2"}, cls=("" if ed.id else "span-full")) }}
+                    {{ ui.field("staff_phone", "Phone number", type="tel", value=f.staff_phone or ed.phone, required=True, error=e.staff_phone,
+                                attrs={"pattern": "\\+?[0-9 ]{8,20}", "inputmode": "tel", "maxlength": "20"}) }}
+                    {{ ui.field("staff_email", "Email address", type="email", value=f.staff_email or ed.email, error=e.staff_email,
+                                attrs={"maxlength": "254"}) }}
+                    {{ ui.field("start_date", "Start date", type="date", value=f.start_date or ed.start_date, error=e.start_date) }}
+                </div>
+                <div class="form-actions">
+                    {%- if ed.id %}
+                    <a class="btn btn--ghost" href="/staff">Cancel editing</a>
+                    {%- else %}
+                    <button class="btn btn--secondary" type="reset">Clear</button>
+                    {%- endif %}
+                    <button class="btn btn--primary" type="submit">{{ ui.icon("check") }} {% if ed.id %}Save changes{% else %}Add staff member{% endif %}</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    {%- endif %}
+
+    <section class="card" aria-labelledby="availability-heading">
+        <div class="card__header">
+            <div>
+                <h2 class="card__title" id="availability-heading">Record availability</h2>
+                <p class="card__subtitle">Set when a staff member is available or unavailable for allocation.</p>
+            </div>
+        </div>
+        <div class="card__body">
+            {%- if availability_options %}
+            <form class="form" action="/staff/availability" method="post">
+                {{ ui.csrf_field() }}
+                <input type="hidden" name="availability_form" value="1">
+                {%- if f.availability_form %}{{ ui.error_summary(e) }}{% endif %}
+                {{ ui.select_field("availability_staff_id", "Staff member", availability_options, selected=f.availability_staff_id or ed.id, required=True, error=e.availability_staff_id, placeholder="Select a staff member") }}
+                <fieldset class="fieldset">
+                    <legend class="field__label">Availability type <span class="req" aria-hidden="true">*</span></legend>
+                    <div class="segmented section-tight">
+                        <label class="segmented__option"><input type="radio" name="availability_type" value="available" required{% if f.availability_type != "unavailable" %} checked{% endif %}><span>Available</span></label>
+                        <label class="segmented__option"><input type="radio" name="availability_type" value="unavailable"{% if f.availability_type == "unavailable" %} checked{% endif %}><span>Unavailable</span></label>
+                    </div>
+                </fieldset>
+                <div class="form-grid">
+                    {{ ui.field("period_start", "From", type="datetime-local", value=f.period_start, required=True, error=e.period_start) }}
+                    {{ ui.field("period_end", "To", type="datetime-local", value=f.period_end, required=True, error=e.period_end, help="Must be after the start time.") }}
+                </div>
+                {{ ui.field("availability_reason", "Reason", value=f.availability_reason, error=e.availability_reason, attrs={"maxlength": "120"}, help="For example, annual leave or rostered shift.") }}
+                <div class="form-actions">
+                    <button class="btn btn--secondary" type="reset">Clear</button>
+                    <button class="btn btn--primary" type="submit">{{ ui.icon("calendar") }} Save availability</button>
+                </div>
+            </form>
+            {%- else %}
+            {{ ui.empty_state("No active staff", "Add a staff member before recording availability.", icon_name="calendar") }}
+            {%- endif %}
+        </div>
+    </section>
+</div>
+
+<section class="section card" aria-labelledby="periods-heading">
+    <div class="card__header">
+        <div>
+            <h2 class="card__title" id="periods-heading">Recorded availability</h2>
+            <p class="card__subtitle">Periods used when checking whether staff can take a delivery.</p>
+        </div>
+    </div>
+    <div class="table-wrap" role="region" aria-label="Recorded availability (table)" tabindex="0">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">Staff member</th>
+                    <th scope="col">Period</th>
+                    <th scope="col" class="col-actions">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {%- for period in availability_periods or [] %}
+                <tr>
+                    <th scope="row">{{ period.staff_name }}<span class="table__sub">{{ period.staff_id }}</span></th>
+                    <td>{{ period.description }}</td>
+                    <td class="col-actions">
+                        {%- if can_manage_availability %}
+                        {{ ui.confirm_action("/staff/" ~ period.staff_id ~ "/availability/" ~ period.id ~ "/remove", "Remove", period.description,
+                                             "Remove this availability period?", "Yes, remove") }}
+                        {%- endif %}
+                    </td>
+                </tr>
+                {%- else %}
+                <tr class="empty-row">
+                    <td colspan="3">{{ ui.empty_state("No availability recorded", "Record availability above before allocating deliveries.", icon_name="calendar") }}</td>
+                </tr>
+                {%- endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

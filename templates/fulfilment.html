@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% set active_page = "fulfilment" %}
+
+{#-
+    Page 6 — Fulfilment (assigned deliveries)
+    Routes:
+        GET  /fulfilment?request_id=<id>
+        POST /requests/<request_id>/fulfilment/pickup     confirm pickup
+        POST /requests/<request_id>/fulfilment/payment    record payment received
+        POST /requests/<request_id>/fulfilment/complete   record delivery completion and proof of delivery
+
+    Expected context (all optional):
+        summary            {awaiting_pickup, picked_up, in_transit, delivered}
+        deliveries         [ {id, request_id, customer_name, staff_name, pickup_suburb, delivery_suburb,
+                              status, payment_status} ]
+        selected_delivery  {id, request_id, customer_name, staff_name, pickup_address, delivery_address,
+                            recipient_name, recipient_phone, parcel_count, quoted_amount, status, payment_status,
+                            payment_reference, can_confirm_pickup, can_record_payment, can_complete,
+                            timeline: [ {label, timestamp, state} ]}     state: "done" | "current" | "upcoming"
+        payment_methods    [ (value, label) ]   defaults below if absent
+        form, errors
+
+    Every state change is performed and confirmed by the backend. The page never
+    marks a step as complete on its own.
+-#}
+
+{% block title %}Fulfilment{% endblock %}
+
+{% block breadcrumb %}
+<li><span aria-current="page">Fulfilment</span></li>
+{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+    <div>
+        <p class="page-eyebrow">{{ ui.icon("truck", "icon icon--sm") }} Delivery operations</p>
+        <h1 class="page-title">Fulfilment</h1>
+        <p class="page-subtitle">Confirm pickups, record payments received and complete deliveries assigned to delivery staff.</p>
+    </div>
+</div>
+{{ ui.workflow("fulfil") }}
+{% endblock %}
+
+{% block content %}
+{%- set s = summary or {} %}
+{%- set f = form or {} %}
+{%- set e = errors or {} %}
+{%- set d = selected_delivery or {} %}
+{%- set methods = payment_methods or [("cash", "Cash"), ("card", "Card (EFTPOS)")] %}
+
+<section aria-labelledby="ful-kpi-heading">
+    <h2 class="visually-hidden" id="ful-kpi-heading">Fulfilment summary</h2>
+    <div class="kpi-grid">
+        {{ ui.kpi("Awaiting pickup", s.awaiting_pickup, "clock", "amber", "Allocated, not collected") }}
+        {{ ui.kpi("Picked up", s.picked_up, "package", "sky", "Collected from sender") }}
+        {{ ui.kpi("In transit", s.in_transit, "truck", "blue", "On the way to recipient") }}
+        {{ ui.kpi("Delivered", s.delivered, "check-circle", "green", "Handed to recipient") }}
+    </div>
+</section>
+
+<section class="section card" aria-labelledby="assigned-heading">
+    <div class="card__header">
+        <div>
+            <h2 class="card__title" id="assigned-heading">Assigned deliveries</h2>
+            <p class="card__subtitle">Open a delivery to record pickup, payment and completion.</p>
+        </div>
+    </div>
+    <div class="card__body">
+        <form class="form" action="/fulfilment" method="get" aria-label="Filter assigned deliveries">
+            <div class="form-grid">
+                {{ ui.field("request_id", "Request ID", value=filters.request_id, attrs={"maxlength": "100", "placeholder": "REQ-DEMO-009"}) }}
+                {{ ui.field("customer", "Customer", value=filters.customer, attrs={"maxlength": "100", "placeholder": "Customer name"}) }}
+                {{ ui.field("staff", "Staff member", value=filters.staff, attrs={"maxlength": "100", "placeholder": "Staff name"}) }}
+                {{ ui.field("route", "Route", value=filters.route, attrs={"maxlength": "100", "placeholder": "Pickup or destination suburb"}) }}
+                {{ ui.select_field("status", "Delivery status", status_options, selected=filters.status, placeholder="All statuses") }}
+                {{ ui.select_field("payment_status", "Payment status", payment_options, selected=filters.payment_status, placeholder="All payments") }}
+            </div>
+            <div class="form-actions">
+                <a class="btn btn--secondary" href="/fulfilment">Reset filters</a>
+                <button class="btn btn--primary" type="submit">{{ ui.icon("filter") }} Apply filters</button>
+            </div>
+        </form>
+        <p class="text-muted">Showing {{ deliveries|length }} matching assigned deliveries.</p>
+    </div>
+    <div class="table-wrap fulfilment-scroll" role="region" aria-label="Assigned deliveries (table)" tabindex="0">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">Request ID</th>
+                    <th scope="col">Customer</th>
+                    <th scope="col">Staff member</th>
+                    <th scope="col">Route</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Payment</th>
+                    <th scope="col" class="col-actions"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {%- for row in deliveries or [] %}
+                {%- set is_sel = d.id and row.id|string == d.id|string %}
+                <tr{% if is_sel %} class="is-selected"{% endif %}>
+                    <th scope="row" class="col-id">{{ row.request_id }}</th>
+                    <td>{{ row.customer_name }}</td>
+                    <td>{% if row.staff_name %}<span class="person">{{ ui.avatar(row.staff_name) }}<span>{{ row.staff_name }}</span></span>{% else %}{{ ui.val(None) }}{% endif %}</td>
+                    <td>{{ ui.route(row.pickup_suburb, row.delivery_suburb) }}</td>
+                    <td>{{ ui.status_badge(row.status) }}</td>
+                    <td>{{ ui.status_badge(row.payment_status) }}</td>
+                    <td class="col-actions">
+                        {%- if is_sel %}
+                        <span class="badge badge--selected">Open</span>
+                        {%- else %}
+                        <a class="btn btn--secondary btn--sm" href="/fulfilment?{{ filter_query }}{% if filter_query %}&amp;{% endif %}request_id={{ row.request_id|urlencode }}#delivery-detail-heading">Open<span class="visually-hidden"> request {{ row.request_id }}</span></a>
+                        {%- endif %}
+                    </td>
+                </tr>
+                {%- else %}
+                <tr class="empty-row">
+                    <td colspan="7">{{ ui.empty_state("No matching deliveries", "Adjust or reset your filters, or allocate a staff member to a delivery.", "/allocation", "Go to staff allocation", "truck") }}</td>
+                </tr>
+                {%- endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{%- if d.id %}
+<div class="section grid-main-aside">
+    <div class="stack">
+        <section class="card" aria-labelledby="delivery-detail-heading">
+            <div class="card__header">
+                <div>
+                    <h2 class="card__title" id="delivery-detail-heading">Request {{ d.request_id }}</h2>
+                    <p class="card__subtitle">{{ d.customer_name }}</p>
+                </div>
+                {{ ui.status_badge(d.status) }}
+            </div>
+            <div class="card__body">
+                <dl class="details-list">
+                    <dt>Staff member</dt><dd>{{ ui.val(d.staff_name) }}</dd>
+                    <dt>Pickup address</dt><dd>{{ ui.val(d.pickup_address) }}</dd>
+                    <dt>Delivery address</dt><dd>{{ ui.val(d.delivery_address) }}</dd>
+                    <dt>Recipient</dt><dd>{{ ui.val(d.recipient_name) }}{% if d.recipient_phone %} &middot; {{ d.recipient_phone }}{% endif %}</dd>
+                    <dt>Parcels</dt><dd>{{ ui.val(d.parcel_count) }}</dd>
+                    <dt>Quoted amount</dt><dd>{{ ui.aud(d.quoted_amount) }}</dd>
+                </dl>
+            </div>
+        </section>
+
+        {#- Step errors whose form is not currently shown (e.g. a stale page was submitted). -#}
+        {%- for key, shown in [("pickup", d.can_confirm_pickup), ("payment", d.can_record_payment), ("complete", d.can_complete)] %}
+        {%- if e[key] and not shown %}
+        <div class="alert alert--error" role="alert">{{ ui.icon("alert") }}<p>{{ e[key] }}</p></div>
+        {%- endif %}
+        {%- endfor %}
+
+        {#- Step 1: pickup -#}
+        <section class="card" aria-labelledby="pickup-heading">
+            <div class="card__header">
+                <h2 class="card__title" id="pickup-heading"><span class="cluster"><span class="step-no" aria-hidden="true">1</span> Confirm pickup</span></h2>
+            </div>
+            <div class="card__body">
+                {%- if d.can_confirm_pickup %}
+                <form class="form" action="/requests/{{ d.request_id|urlencode }}/fulfilment/pickup" method="post">
+                    {{ ui.csrf_field() }}
+                    {%- if e.pickup %}<div class="alert alert--error" role="alert">{{ ui.icon("alert") }}<p>{{ e.pickup }}</p></div>{% endif %}
+                    <div class="form-grid">
+                        {{ ui.field("picked_up_at", "Pickup date and time", type="datetime-local", value=f.picked_up_at, required=True, error=e.picked_up_at) }}
+                        {{ ui.field("parcels_collected", "Parcels collected", type="number", value=f.parcels_collected or d.parcel_count, required=True, error=e.parcels_collected,
+                                    attrs={"min": "1", "max": "50", "step": "1", "inputmode": "numeric"}) }}
+                    </div>
+                    <div class="form-actions">
+                        <span class="form-note">The system records the time and updates the status.</span>
+                        <button class="btn btn--primary" type="submit">{{ ui.icon("package") }} Confirm pickup</button>
+                    </div>
+                </form>
+                {%- else %}
+                <p class="backend-note">{{ ui.icon("info") }}<span>Pickup cannot be confirmed for this delivery in its current status{% if d.status %} ({{ d.status|replace("_", " ")|lower }}){% endif %}.</span></p>
+                {%- endif %}
+            </div>
+        </section>
+
+        {#- Step 2: payment -#}
+        <section class="card" aria-labelledby="payment-heading">
+            <div class="card__header">
+                <h2 class="card__title" id="payment-heading"><span class="cluster"><span class="step-no" aria-hidden="true">2</span> Record payment</span></h2>
+                {{ ui.status_badge(d.payment_status) }}
+            </div>
+            <div class="card__body">
+                {%- if d.can_record_payment %}
+                <form class="form" action="/requests/{{ d.request_id|urlencode }}/fulfilment/payment" method="post">
+                    {{ ui.csrf_field() }}
+                    {%- if e.payment %}<div class="alert alert--error" role="alert">{{ ui.icon("alert") }}<p>{{ e.payment }}</p></div>{% endif %}
+                    <div class="form-grid">
+                        {{ ui.field("payment_amount_aud", "Amount received (AUD)", type="number", value=f.payment_amount_aud or (d.quoted_amount if d.quoted_amount is number else ""), required=True, error=e.payment_amount_aud,
+                                    attrs={"min": "0.01", "step": "0.01", "inputmode": "decimal"}, help="Pre-filled with the quoted amount where available.") }}
+                        {{ ui.select_field("payment_method", "Payment method", methods, selected=f.payment_method, required=True, error=e.payment_method) }}
+                        {{ ui.field("payment_reference", "Receipt or reference number", value=f.payment_reference, error=e.payment_reference,
+                                    attrs={"maxlength": "40"}, cls="span-full", help="Required for card payments; use the approved EFTPOS transaction reference, not card details.") }}
+                    </div>
+                    <label class="check" for="payment_confirmed">
+                        <input type="checkbox" id="payment_confirmed" name="payment_confirmed" value="yes" required{% if f.payment_confirmed %} checked{% endif %}>
+                        <span>I confirm the full amount has been received successfully (for card, approved on the external EFTPOS terminal). <span class="req" aria-hidden="true">*</span></span>
+                    </label>
+                    <div class="form-actions">
+                        <span class="form-note">For card payments, enter the EFTPOS receipt/transaction reference only. Never enter card numbers, CVV, PIN or bank details.</span>
+                        <button class="btn btn--primary" type="submit">{{ ui.icon("money") }} Record payment</button>
+                    </div>
+                </form>
+                {%- elif d.payment_reference %}
+                <p class="backend-note">{{ ui.icon("check-circle") }}<span>Payment recorded. Reference: {{ d.payment_reference }}.</span></p>
+                {%- else %}
+                <p class="backend-note">{{ ui.icon("info") }}<span>Payment cannot be recorded for this delivery in its current status.</span></p>
+                {%- endif %}
+            </div>
+        </section>
+
+        {#- Step 3: completion and proof of delivery -#}
+        <section class="card" aria-labelledby="complete-heading">
+            <div class="card__header">
+                <h2 class="card__title" id="complete-heading"><span class="cluster"><span class="step-no" aria-hidden="true">3</span> Complete delivery</span></h2>
+            </div>
+            <div class="card__body">
+                {%- if d.can_complete %}
+                <form class="form" action="/requests/{{ d.request_id|urlencode }}/fulfilment/complete" method="post">
+                    {{ ui.csrf_field() }}
+                    {%- if e.complete %}<div class="alert alert--error" role="alert">{{ ui.icon("alert") }}<p>{{ e.complete }}</p></div>{% endif %}
+                    <div class="form-grid">
+                        {{ ui.field("delivered_at", "Delivered date and time", type="datetime-local", value=f.delivered_at, required=True, error=e.delivered_at) }}
+                        {{ ui.field("received_by", "Received by (name)", value=f.received_by, required=True, error=e.received_by,
+                                    help="Name of the person who accepted the parcel.", attrs={"maxlength": "100", "minlength": "2"}) }}
+                        {{ ui.textarea_field("delivery_notes", "Proof of delivery notes", value=f.delivery_notes, error=e.delivery_notes,
+                                    help="For example, where the parcel was left.", rows=2, attrs={"maxlength": "300"}, cls="span-full") }}
+                    </div>
+                    <label class="check" for="recipient_confirmed">
+                        <input type="checkbox" id="recipient_confirmed" name="recipient_confirmed" value="yes" required{% if f.recipient_confirmed %} checked{% endif %}>
+                        <span>I confirm the parcel was handed to the recipient named above. <span class="req" aria-hidden="true">*</span></span>
+                    </label>
+                    <div class="form-actions">
+                        <span class="form-note">The system checks the delivery status before saving.</span>
+                        <button class="btn btn--success" type="submit">{{ ui.icon("check-circle") }} Mark as delivered</button>
+                    </div>
+                </form>
+                {%- else %}
+                <p class="backend-note">{{ ui.icon("info") }}<span>Delivery can only be completed after pickup and successful payment confirmation. {% if d.status == 'delivered' and d.payment_status != 'paid' %}This historical record is marked delivered but has no recorded payment; please reconcile it with your payment records.{% endif %}</span></p>
+                {%- endif %}
+            </div>
+        </section>
+    </div>
+
+    <section class="card sticky-aside" aria-labelledby="timeline-heading">
+        <div class="card__header">
+            <h2 class="card__title" id="timeline-heading">Delivery progress</h2>
+        </div>
+        <div class="card__body">
+            {%- if d.timeline %}
+            <ol class="timeline">
+                {%- for step in d.timeline %}
+                {%- set state = step.state|default("upcoming") %}
+                <li class="timeline__item timeline__item--{{ state }}"{% if state == "current" %} aria-current="step"{% endif %}>
+                    <span class="timeline__marker">{% if state == "done" %}{{ ui.icon("check") }}{% else %}{{ loop.index }}{% endif %}</span>
+                    <div>
+                        <p class="timeline__label">{{ step.label }} <span class="timeline__state">— {{ {"done": "completed", "current": "current step", "upcoming": "not started"}.get(state, state) }}</span></p>
+                        {%- if step.timestamp %}<p class="timeline__meta">{{ step.timestamp }}</p>{% endif %}
+                    </div>
+                </li>
+                {%- endfor %}
+            </ol>
+            {%- else %}
+            {{ ui.empty_state("No progress recorded", "Status events for this delivery will be listed here.", icon_name="clock") }}
+            {%- endif %}
+        </div>
+    </section>
+</div>
+{%- elif deliveries %}
+<div class="section alert alert--info">
+    {{ ui.icon("info") }}
+    <p>Open a delivery from the table to confirm pickup, record payment or complete the delivery.</p>
+</div>
+{%- endif %}
+{% endblock %}

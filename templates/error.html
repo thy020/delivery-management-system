@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% set active_page = "error" %}
+
+{#-
+    Error page (404 / 500) — shares the application layout.
+    Expected context (all optional):
+        code     HTTP status code, e.g. 404
+        title    short heading
+        message  one-sentence explanation
+    Register with @app.errorhandler(404) / (500); see the integration guide §16.
+-#}
+
+{% block title %}{{ title|default("Page not found") }}{% endblock %}
+
+{% block breadcrumb %}
+<li><span aria-current="page">{{ title|default("Page not found") }}</span></li>
+{% endblock %}
+
+{% block content %}
+<section class="card error-page" aria-labelledby="error-title">
+    <div class="card__body">
+        <div class="empty-state">
+            <span class="empty-state__icon">{{ ui.icon("alert" if code|default(404) >= 500 else "search") }}</span>
+            <p class="page-eyebrow">Error {{ code|default(404) }}</p>
+            <h1 class="page-title" id="error-title">{{ title|default("Page not found") }}</h1>
+            <p class="empty-state__text">{{ message|default("The page you asked for does not exist or has moved. Check the address, or use the links below.") }}</p>
+            <div class="cluster section">
+                <a class="btn btn--primary" href="/">{{ ui.icon("dashboard") }} Go to dashboard</a>
+                <a class="btn btn--secondary" href="/requests">{{ ui.icon("list") }} View delivery requests</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

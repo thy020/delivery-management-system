@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% set active_page = "request_new" %}
+
+{#-
+    Page 2 — New delivery request
+    Route: GET /requests/new (show form), POST /requests (create)
+
+    Expected context (all optional):
+        form     dict of previously submitted values, re-populated after a failed POST
+        errors   dict {field_name: message}; key "__all__" for form-level errors
+        today    ISO date string (YYYY-MM-DD) used as the earliest pickup date
+
+    Native HTML validation is a convenience only. The backend must repeat
+    all validation (required values, formats, service area, dates).
+-#}
+
+{% block title %}{{ "Edit" if editing else "New" }} Delivery Request{% endblock %}
+
+{% block breadcrumb %}
+<li><a href="/requests">Delivery requests</a></li>
+<li><span aria-current="page">{{ "Edit request" if editing else "New request" }}</span></li>
+{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+    <div>
+        <p class="page-eyebrow">{{ ui.icon("plus-square", "icon icon--sm") }} Requests and quotes</p>
+        <h1 class="page-title">{{ "Edit delivery request" if editing else "New delivery request" }}</h1>
+        <p class="page-subtitle">Record the customer, pickup, recipient and parcel details. Office staff will then prepare a quotation for the customer to accept or reject.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn--secondary" href="/requests">{{ ui.icon("arrow-left") }} Back to requests</a>
+    </div>
+</div>
+{{ ui.workflow("request") }}
+{% endblock %}
+
+{% block content %}
+{%- set f = form or {} %}
+{%- set e = errors or {} %}
+{%- set phone_attrs = {"pattern": "\\+?[0-9 ]{8,20}", "inputmode": "tel", "maxlength": "20"} %}
+{%- set postcode_attrs = {"pattern": "[0-9]{4}", "inputmode": "numeric", "maxlength": "4", "autocomplete": "postal-code"} %}
+
+{% if not is_customer %}<section class="card section" aria-labelledby="customer-search-heading">
+    <div class="card__header"><h2 class="card__title" id="customer-search-heading">Find an existing customer</h2><a class="btn btn--ghost btn--sm" href="/customers">Manage customers</a></div>
+    <div class="card__body stack stack--sm">
+        <form class="filters" method="get" action="{{ request.path }}" role="search" aria-label="Find customer">
+            {{ ui.field("customer_q", "Customer name, ID, email or phone", type="search", value=customer_q, attrs={"maxlength": "100"}) }}
+            <div class="filters__actions"><button class="btn btn--secondary" type="submit">{{ ui.icon("search") }} Search</button></div>
+        </form>
+        {%- if customer_q %}
+        <ul class="mini-list">
+            {%- for customer in customers or [] %}
+            <li><span><strong>{{ customer.name }}</strong> · {{ customer.phone }}<span class="table__sub">{{ customer.id }}{% if customer.email %} · {{ customer.email }}{% endif %}</span></span><a class="btn btn--secondary btn--sm" href="{{ request.path }}?customer_id={{ customer.id }}">Select<span class="visually-hidden"> {{ customer.name }}</span></a></li>
+            {%- else %}<li>No matching customer. Enter new customer details below.</li>{%- endfor %}
+        </ul>
+        {%- endif %}
+        <p class="text-muted">Select the customer before filling in the delivery details. Searching reloads the form.</p>
+    </div>
+</section>{% endif %}
+
+<div class="grid-main-aside">
+    <form class="form" action="{{ form_action|default('/requests') }}" method="post" aria-labelledby="request-form-title">
+        <h2 class="visually-hidden" id="request-form-title">Delivery request form</h2>
+        {{ ui.csrf_field() }}
+        <input type="hidden" name="submission_token" value="{{ f.submission_token }}">
+        <input type="hidden" name="customer_id" value="{{ f.customer_id|default('') }}">
+        {{ ui.error_summary(e) }}
+
+        <fieldset class="form-section" id="section-customer">
+            <legend class="form-section__legend"><span class="step-no" aria-hidden="true">1</span><span>Customer details<span class="form-section__hint">Who is requesting the delivery</span></span></legend>
+            <div id="customer_id" tabindex="-1">
+            {%- if e.customer_id %}<p class="field__error">{{ e.customer_id }}</p>{% endif %}
+            {%- if selected_customer %}
+            <p><strong>{{ selected_customer.name }}</strong> · {{ selected_customer.phone }}</p>
+            <p class="text-muted">{{ selected_customer.id }}{% if selected_customer.email %} · {{ selected_customer.email }}{% endif %}</p>
+            {% if not is_customer %}<a href="{{ request.path }}?new_customer=1">Use a different or new customer</a>{% endif %}
+            {%- else %}
+            <div class="form-grid">
+                {{ ui.field("customer_name", "Full name", value=f.customer_name, required=True, error=e.customer_name,
+                            attrs={"autocomplete": "name", "maxlength": "100", "minlength": "2"}, cls="span-full") }}
+                {{ ui.field("customer_phone", "Phone number", type="tel", value=f.customer_phone, required=True, error=e.customer_phone,
+                            help="Australian number, e.g. 0412 345 678 or 03 9123 4567.", attrs=dict(phone_attrs, autocomplete="tel")) }}
+                {{ ui.field("customer_email", "Email address", type="email", value=f.customer_email, error=e.customer_email,
+                            help="Used to send the quotation, if provided.", attrs={"autocomplete": "email", "maxlength": "254"}) }}
+            </div>
+            {%- endif %}
+            </div>
+        </fieldset>
+
+        <fieldset class="form-section" id="section-pickup">
+            <legend class="form-section__legend"><span class="step-no" aria-hidden="true">2</span><span>Pickup details<span class="form-section__hint">Where and when the parcel is collected</span></span></legend>
+            <div class="form-grid form-grid--4">
+                {{ ui.field("pickup_street", "Street address", value=f.pickup_street, required=True, error=e.pickup_street,
+                            attrs={"maxlength": "150", "autocomplete": "off"}, cls="span-full") }}
+                {{ ui.field("pickup_suburb", "Suburb", value=f.pickup_suburb, required=True, error=e.pickup_suburb,
+                            attrs={"maxlength": "60"}, cls="span-2") }}
+                {{ ui.select_field("pickup_state", "State", ui.au_states, selected=f.pickup_state or "VIC", required=True, error=e.pickup_state, placeholder=None) }}
+                {{ ui.field("pickup_postcode", "Postcode", value=f.pickup_postcode, required=True, error=e.pickup_postcode, attrs=postcode_attrs) }}
+                {{ ui.field("pickup_date", "Requested pickup date", type="date", value=f.pickup_date, required=True, error=e.pickup_date,
+                            attrs=({"min": today} if today else {}), cls="span-2") }}
+                {{ ui.field("pickup_time_from", "Earliest time", type="time", value=f.pickup_time_from, error=e.pickup_time_from, attrs={"step": "900"}) }}
+                {{ ui.field("pickup_time_to", "Latest time", type="time", value=f.pickup_time_to, error=e.pickup_time_to, attrs={"step": "900"},
+                            help="Must be after the earliest time.") }}
+            </div>
+            <div class="backend-note section">{{ ui.icon("info") }}<div>Both addresses must be in the configured Melbourne service area. <details><summary>Supported postcodes</summary><p>{{ service_postcodes|default([])|join(', ') }}</p></details></div></div>
+        </fieldset>
+
+        <fieldset class="form-section" id="section-recipient">
+            <legend class="form-section__legend"><span class="step-no" aria-hidden="true">3</span><span>Recipient and delivery address<span class="form-section__hint">Who receives the parcel and where</span></span></legend>
+            <div class="form-grid form-grid--4">
+                {{ ui.field("recipient_name", "Recipient name", value=f.recipient_name, required=True, error=e.recipient_name,
+                            attrs={"maxlength": "100", "minlength": "2"}, cls="span-2") }}
+                {{ ui.field("recipient_phone", "Recipient phone", type="tel", value=f.recipient_phone, required=True, error=e.recipient_phone,
+                            attrs=phone_attrs, cls="span-2") }}
+                {{ ui.field("delivery_street", "Street address", value=f.delivery_street, required=True, error=e.delivery_street,
+                            attrs={"maxlength": "150"}, cls="span-full") }}
+                {{ ui.field("delivery_suburb", "Suburb", value=f.delivery_suburb, required=True, error=e.delivery_suburb,
+                            attrs={"maxlength": "60"}, cls="span-2") }}
+                {{ ui.select_field("delivery_state", "State", ui.au_states, selected=f.delivery_state or "VIC", required=True, error=e.delivery_state, placeholder=None) }}
+                {{ ui.field("delivery_postcode", "Postcode", value=f.delivery_postcode, required=True, error=e.delivery_postcode, attrs=postcode_attrs) }}
+            </div>
+        </fieldset>
+
+        <fieldset class="form-section" id="section-parcel">
+            <legend class="form-section__legend"><span class="step-no" aria-hidden="true">4</span><span>Parcel details<span class="form-section__hint">What is being delivered</span></span></legend>
+            <div class="form-grid">
+                {{ ui.field("parcel_description", "Parcel description", value=f.parcel_description, required=True, error=e.parcel_description,
+                            help="Briefly describe the contents, e.g. “2 boxes of office documents”.", attrs={"maxlength": "200", "minlength": "3"}, cls="span-full") }}
+                {{ ui.field("parcel_count", "Number of parcels", type="number", value=f.get('parcel_count', '1'), required=True, error=e.parcel_count,
+                            attrs={"min": "1", "max": "50", "step": "1", "inputmode": "numeric"}) }}
+                {{ ui.field("parcel_weight_kg", "Total weight (kg)", type="number", value=f.parcel_weight_kg, error=e.parcel_weight_kg,
+                            help="Approximate weight helps office staff prepare the quotation.", attrs={"min": "0.1", "max": "1000", "step": "0.1", "inputmode": "decimal"}) }}
+                {{ ui.textarea_field("special_instructions", "Pickup or delivery instructions", value=f.special_instructions, error=e.special_instructions,
+                            help="Access notes, fragile items or contact preferences. Maximum 500 characters.", attrs={"maxlength": "500"}, cls="span-full") }}
+            </div>
+        </fieldset>
+
+        <div class="form-actions form-actions--bar">
+            <a class="btn btn--ghost" href="/requests">{{ ui.icon("arrow-left") }} Cancel and go back</a>
+            <div class="form-actions__group">
+                <button class="btn btn--secondary" type="reset">Clear form</button>
+                <button class="btn btn--primary btn--lg" type="submit">{{ ui.icon("check") }} {{ "Save changes" if editing else "Submit request" }}</button>
+            </div>
+        </div>
+    </form>
+
+    <aside class="stack stack--sm sticky-aside" aria-label="Request guidance">
+        <nav class="card" aria-labelledby="sections-heading">
+            <div class="card__header">
+                <div>
+                    <h2 class="card__title" id="sections-heading">Form sections</h2>
+                    <p class="card__subtitle">Fields marked <span class="req" aria-hidden="true">*</span><span class="visually-hidden">with an asterisk</span> are required.</p>
+                </div>
+            </div>
+            <div class="card__body">
+                <ol class="section-index">
+                    <li><a href="#section-customer">Customer details</a></li>
+                    <li><a href="#section-pickup">Pickup details</a></li>
+                    <li><a href="#section-recipient">Recipient and delivery</a></li>
+                    <li><a href="#section-parcel">Parcel details</a></li>
+                </ol>
+            </div>
+        </nav>
+
+        <section class="card" aria-labelledby="next-heading">
+            <div class="card__header"><h2 class="card__title" id="next-heading">What happens next</h2></div>
+            <div class="card__body">
+                <ol class="timeline">
+                    <li class="timeline__item timeline__item--current">
+                        <span class="timeline__marker">1</span>
+                        <div><p class="timeline__label">Request recorded</p><p class="timeline__meta">Status becomes Submitted.</p></div>
+                    </li>
+                    <li class="timeline__item">
+                        <span class="timeline__marker">2</span>
+                        <div><p class="timeline__label">Quotation prepared</p><p class="timeline__meta">Office staff set the price and estimated times.</p></div>
+                    </li>
+                    <li class="timeline__item">
+                        <span class="timeline__marker">3</span>
+                        <div><p class="timeline__label">Customer decision</p><p class="timeline__meta">The customer accepts or rejects the quotation.</p></div>
+                    </li>
+                    <li class="timeline__item">
+                        <span class="timeline__marker">4</span>
+                        <div><p class="timeline__label">Allocation and delivery</p><p class="timeline__meta">Delivery staff pick up, collect payment and deliver.</p></div>
+                    </li>
+                </ol>
+                <p class="backend-note section">{{ ui.icon("money") }}<span>Payment is collected by delivery staff. No card details are entered in this system.</span></p>
+            </div>
+        </section>
+    </aside>
+</div>
+{% endblock %}

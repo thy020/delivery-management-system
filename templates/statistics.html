@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% set active_page = "statistics" %}
+
+{#-
+    Page 8 — Delivery statistics
+    Route: GET /statistics?period=<day|week|month|year|ytd>&reference_date=YYYY-MM-DD&staff_id=<id>
+
+    Expected context (all optional):
+        filters           {period, reference_date, staff_id}
+        staff_options     [ (id, label) ]
+        period_label      e.g. "October 2026" or "1 Jan – 31 Oct 2026"
+        stats             {total, completed, in_progress, completion_rate}   completion_rate 0–100
+        status_breakdown  [ {label, count, percent} ]                         percent 0–100
+        per_staff         [ {staff_id, name, assigned, completed, in_progress, completion_rate} ]
+        generated_at      timestamp string
+
+    Every figure is calculated by the backend (statistics coordinator).
+    The template only displays supplied values and never estimates missing data.
+-#}
+
+{% block title %}Statistics<script>
+// Refresh only while this page is visible, and avoid interrupting someone using filters.
+// The server recomputes the statistics from the latest JSON records on every refresh.
+window.setInterval(function () {
+    if (document.visibilityState !== "visible") return;
+    var active = document.activeElement;
+    if (active && active.closest && active.closest("form")) return;
+    window.location.reload();
+}, 30000);
+</script>
+{% endblock %}
+
+{% block breadcrumb %}
+<li><span aria-current="page">Statistics</span></li>
+<script>
+// Refresh only while this page is visible, and avoid interrupting someone using filters.
+// The server recomputes the statistics from the latest JSON records on every refresh.
+window.setInterval(function () {
+    if (document.visibilityState !== "visible") return;
+    var active = document.activeElement;
+    if (active && active.closest && active.closest("form")) return;
+    window.location.reload();
+}, 30000);
+</script>
+{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+    <div>
+        <p class="page-eyebrow">{{ ui.icon("chart", "icon icon--sm") }} Workforce and insights</p>
+        <h1 class="page-title">Delivery statistics</h1>
+        <p class="page-subtitle">Review delivery volumes and performance for a reporting period, overall or for an individual staff member.</p>
+    </div>
+    {%- if period_label %}
+    <span class="badge badge--scheduled">{{ period_label }}</span>
+    {%- endif %}
+</div>
+<script>
+// Refresh only while this page is visible, and avoid interrupting someone using filters.
+// The server recomputes the statistics from the latest JSON records on every refresh.
+window.setInterval(function () {
+    if (document.visibilityState !== "visible") return;
+    var active = document.activeElement;
+    if (active && active.closest && active.closest("form")) return;
+    window.location.reload();
+}, 30000);
+</script>
+{% endblock %}
+
+{% block content %}
+{%- set flt = filters or {} %}
+{%- set st = stats or {} %}
+{%- set current_period = flt.period or "all" %}
+
+<section class="card" aria-labelledby="period-heading">
+    <div class="card__header">
+        <div>
+            <h2 class="card__title" id="period-heading">Reporting period</h2>
+            <p class="card__subtitle">Reads the latest saved delivery records. All time includes every delivery; other periods filter by creation date in Melbourne time. Figures use current delivery statuses.</p>
+        </div>
+    </div>
+    <div class="card__body">
+        <form class="filters filters--stats" action="/statistics" method="get" aria-labelledby="period-heading">
+            <fieldset class="fieldset filters__period">
+                <legend class="field__label">Period <span class="req" aria-hidden="true">*</span></legend>
+                <div class="segmented section-tight">
+                    {%- for v, label in [("all", "All time"), ("day", "Day"), ("week", "Week"), ("month", "Month"), ("year", "Year"), ("ytd", "Year to date")] %}
+                    <label class="segmented__option"><input type="radio" name="period" value="{{ v }}"{% if loop.first %} required{% endif %}{% if current_period == v %} checked{% endif %}><span>{{ label }}</span></label>
+                    {%- endfor %}
+                </div>
+            </fieldset>
+            {{ ui.field("reference_date", "Reference date", type="date", value=flt.reference_date) }}
+            {{ ui.select_field("staff_id", "Staff member", staff_options or [], selected=flt.staff_id, placeholder="All staff") }}
+            <div class="filters__actions">
+                <button class="btn btn--primary" type="submit">{{ ui.icon("filter") }} Show statistics</button>
+            </div>
+            <a class="btn btn--secondary" href="/statistics">Reset filters</a>
+        </form>
+    </div>
+</section>
+
+<section class="section" aria-labelledby="stats-kpi-heading">
+    <div class="section-head">
+        <h2 class="section-title" id="stats-kpi-heading">Summary{% if period_label %} — {{ period_label }}{% endif %}</h2>
+        {%- if generated_at %}<span class="text-muted">Updated {{ generated_at }} · refreshes every 30 seconds</span>{% endif %}
+    </div>
+    <div class="kpi-grid">
+        {{ ui.kpi("Total deliveries", st.total, "package", "navy", "In the selected period") }}
+        {{ ui.kpi("Completed", st.completed, "check-circle", "green", "Confirmed as delivered") }}
+        {{ ui.kpi("In progress", st.in_progress, "truck", "blue", "Allocated, not yet delivered") }}
+        {{ ui.kpi("Completion rate", (st.completion_rate|round(1) ~ "%") if st.completion_rate is number else None, "chart", "sky", "Completed ÷ total") }}
+    </div>
+    <p class="text-muted">Unassigned deliveries in this selection: <strong>{{ unassigned }}</strong>. These count toward total deliveries but not any staff member's assigned count.</p>
+    {%- if not stats %}
+    <p class="backend-note section">{{ ui.icon("info") }}<span>Figures appear after the system calculates statistics for the selected period. A dash means no value has been supplied.</span></p>
+    {%- endif %}
+</section>
+
+<div class="section grid-2">
+    <section class="card" aria-labelledby="breakdown-heading">
+        <div class="card__header">
+            <div>
+                <h2 class="card__title" id="breakdown-heading">Overall delivery status</h2>
+                <p class="card__subtitle">Share of deliveries in each status for the period.</p>
+            </div>
+        </div>
+        <div class="card__body">
+            {%- if status_breakdown %}
+            <div>
+                {%- for row in status_breakdown %}
+                <div class="metric-row">
+                    <span id="metric-{{ loop.index }}">{{ row.label }}</span>
+                    <progress class="bar{% if row.label|lower in ['delivered', 'completed'] %} bar--success{% endif %}" max="100" value="{{ row.percent|default(0) }}" aria-labelledby="metric-{{ loop.index }}">{{ row.percent|default(0) }}%</progress>
+                    <span class="metric-row__value">{{ row.count }}<span class="visually-hidden"> deliveries,</span> <span class="text-muted">({{ row.percent|default(0)|round(1) }}%)</span></span>
+                </div>
+                {%- endfor %}
+            </div>
+            {%- else %}
+            {{ ui.empty_state("No status data for this period", "Choose a reporting period to see how deliveries are distributed by status.", icon_name="chart") }}
+            {%- endif %}
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="about-heading">
+        <div class="card__header">
+            <h2 class="card__title" id="about-heading">How these figures are produced</h2>
+        </div>
+        <div class="card__body">
+            <dl class="details-list">
+                <dt>Source</dt><dd>Delivery, allocation and status records held by the system.</dd>
+                <dt>Completed</dt><dd>Deliveries created in the selected period whose current status is delivered.</dd>
+                <dt>In progress</dt><dd>Deliveries currently allocated, picked up or in transit.</dd>
+                <dt>Completion rate</dt><dd>Completed deliveries as a percentage of total deliveries in the period.</dd>
+                <dt>Generated</dt><dd>{{ ui.val(generated_at) }}</dd>
+            </dl>
+        </div>
+    </section>
+</div>
+
+<section class="section card" aria-labelledby="per-staff-heading">
+    <div class="card__header">
+        <div>
+            <h2 class="card__title" id="per-staff-heading">Performance by staff member</h2>
+            <p class="card__subtitle">Deliveries assigned to and completed by each delivery staff member.</p>
+        </div>
+    </div>
+    <div class="table-wrap" role="region" aria-label="Performance by staff member (table)" tabindex="0">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">Staff member</th>
+                    <th scope="col" class="num">Assigned</th>
+                    <th scope="col" class="num">Completed</th>
+                    <th scope="col" class="num">In progress</th>
+                    <th scope="col">Completion rate</th>
+                </tr>
+            </thead>
+            <tbody>
+                {%- for p in per_staff or [] %}
+                <tr>
+                    <th scope="row"><span class="person">{{ ui.avatar(p.name) }}<span>{{ p.name }}<span class="table__sub">{{ p.staff_id }}</span></span></span></th>
+                    <td class="num">{{ ui.val(p.assigned) }}</td>
+                    <td class="num">{{ ui.val(p.completed) }}</td>
+                    <td class="num">{{ ui.val(p.in_progress) }}</td>
+                    <td>
+                        {%- if p.completion_rate is number %}
+                        <span class="progress-cell">
+                            <progress class="bar bar--success" max="100" value="{{ p.completion_rate }}" aria-label="Completion rate for {{ p.name }}">{{ p.completion_rate|round(1) }}%</progress>
+                            <span>{{ p.completion_rate|round(1) }}%</span>
+                        </span>
+                        {%- else %}{{ ui.val(None) }}{% endif %}
+                    </td>
+                </tr>
+                {%- else %}
+                <tr class="empty-row">
+                    <td colspan="5">{{ ui.empty_state("No staff performance data", "Per-staff figures appear once deliveries have been allocated in the selected period.", icon_name="users") }}</td>
+                </tr>
+                {%- endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+<script>
+// Refresh only while this page is visible, and avoid interrupting someone using filters.
+// The server recomputes the statistics from the latest JSON records on every refresh.
+window.setInterval(function () {
+    if (document.visibilityState !== "visible") return;
+    var active = document.activeElement;
+    if (active && active.closest && active.closest("form")) return;
+    window.location.reload();
+}, 30000);
+</script>
+{% endblock %}

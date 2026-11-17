@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% set active_page = "requests" %}
+
+{#-
+    Page 3 — Delivery request management
+    Route: GET /requests?q=&status=&date_from=&date_to=&sort=&dir=&page=
+
+    Expected context (all optional):
+        summary         {total, awaiting_quote, awaiting_decision, accepted}
+        filters         {q, status, date_from, date_to}   current query values
+        sort            {key, dir}   key: id|customer|date|status, dir: asc|desc
+        status_options  [ (value, label) ]                defaults below if absent
+        requests        [ {id, customer_name, customer_phone, pickup_suburb, delivery_suburb,
+                           requested_date, status, can_edit, can_quote, can_cancel} ]
+        pagination      {page, pages, total, prev_url, next_url}
+
+    Searching, filtering, sorting and permission flags (can_*) are decided by the backend.
+-#}
+
+{% block title %}Delivery Requests{% endblock %}
+
+{% block breadcrumb %}
+<li><span aria-current="page">Delivery requests</span></li>
+{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+    <div>
+        <p class="page-eyebrow">{{ ui.icon("list", "icon icon--sm") }} Requests and quotes</p>
+        <h1 class="page-title">{{ "My requests" if is_customer else "Delivery requests" }}</h1>
+        <p class="page-subtitle">Search recorded requests, review their status and move them on to quotation.</p>
+    </div>
+</div>
+{% if not is_customer %}{{ ui.workflow("request") }}{% endif %}
+{% endblock %}
+
+{% block content %}
+{%- set s = summary or {} %}
+{%- set flt = filters or {} %}
+{%- set opts = status_options or [("submitted", "Submitted"), ("quoted", "Quoted"), ("accepted", "Accepted"), ("rejected", "Rejected"), ("allocated", "Allocated"), ("in_transit", "In transit"), ("delivered", "Delivered"), ("cancelled", "Cancelled")] %}
+{%- set params = {"q": flt.q, "status": flt.status, "date_from": flt.date_from, "date_to": flt.date_to} %}
+{%- set filtered = flt.q or flt.status or flt.date_from or flt.date_to %}
+
+<section aria-labelledby="req-kpi-heading">
+    <h2 class="visually-hidden" id="req-kpi-heading">Request summary</h2>
+    <div class="kpi-grid">
+        {{ ui.kpi("Total requests", s.total, "list", "navy", "All recorded requests") }}
+        {{ ui.kpi("Awaiting quotation", s.awaiting_quote, "clock", "amber", "Submitted, not yet priced") }}
+        {{ ui.kpi("Awaiting decision", s.awaiting_decision, "quote", "sky", "Quoted, customer to respond") }}
+        {{ ui.kpi("Accepted", s.accepted, "check-circle", "green", "Ready for allocation") }}
+    </div>
+</section>
+
+<section class="section card" aria-labelledby="list-heading">
+    <div class="card__header">
+        <div>
+            <h2 class="card__title" id="list-heading">{{ "My requests" if is_customer else "All requests" }}</h2>
+            <p class="card__subtitle">
+                {%- if pagination and pagination.total is defined %}{{ pagination.total }} matching request{{ "" if pagination.total == 1 else "s" }}
+                {%- else %}Results reflect the search and filter values below.{% endif -%}
+            </p>
+        </div>
+        <nav aria-label="Filter by status">
+            <ul class="chip-row">
+                <li><a class="chip" href="/requests"{% if not flt.status %} aria-current="true"{% endif %}>All</a></li>
+                {%- for v, label in opts[:4] %}
+                <li><a class="chip" href="/requests?status={{ v }}"{% if flt.status == v %} aria-current="true"{% endif %}>{{ label }}</a></li>
+                {%- endfor %}
+            </ul>
+        </nav>
+    </div>
+
+    <div class="card__toolbar">
+        <form class="filters" action="/requests" method="get" role="search" aria-label="Search and filter requests">
+            <div class="field filters__search">
+                <label class="field__label" for="q">Request ID or customer</label>
+                <input class="input" type="search" id="q" name="q" value="{{ flt.q|default('') }}" maxlength="100" placeholder="e.g. REQ-1024 or Smith">
+            </div>
+            <div class="field">
+                <label class="field__label" for="status">Status</label>
+                <select class="input select" id="status" name="status">
+                    <option value="">All statuses</option>
+                    {%- for v, label in opts %}
+                    <option value="{{ v }}"{% if flt.status == v %} selected{% endif %}>{{ label }}</option>
+                    {%- endfor %}
+                </select>
+            </div>
+            <div class="field">
+                <label class="field__label" for="date_from">From date</label>
+                <input class="input" type="date" id="date_from" name="date_from" value="{{ flt.date_from|default('') }}">
+            </div>
+            <div class="field">
+                <label class="field__label" for="date_to">To date</label>
+                <input class="input" type="date" id="date_to" name="date_to" value="{{ flt.date_to|default('') }}">
+            </div>
+            <div class="filters__actions">
+                <button class="btn btn--primary" type="submit">{{ ui.icon("filter") }} Apply</button>
+                {%- if filtered %}<a class="btn btn--secondary" href="/requests">Clear</a>{% endif %}
+            </div>
+        </form>
+    </div>
+
+    <div class="table-wrap" role="region" aria-label="All requests (table)" tabindex="0">
+        <table class="table">
+            <thead>
+                <tr>
+                    {{ ui.sort_th("id", "Request", sort, params) }}
+                    {{ ui.sort_th("customer", "Customer", sort, params) }}
+                    <th scope="col">Route</th>
+                    {{ ui.sort_th("date", "Date", sort, params) }}
+                    {{ ui.sort_th("status", "Status", sort, params) }}
+                    <th scope="col" class="col-actions">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {%- for r in requests or [] %}
+                <tr>
+                    <th scope="row" class="col-id">{{ r.id }}</th>
+                    <td>
+                        <span class="person">{{ ui.avatar(r.customer_name) }}<span>{{ r.customer_name }}{% if r.customer_phone %}<span class="table__sub">{{ r.customer_phone }}</span>{% endif %}</span></span>
+                    </td>
+                    <td>{{ ui.route(r.pickup_suburb, r.delivery_suburb) }}</td>
+                    <td class="nowrap">{{ ui.val(r.requested_date) }}</td>
+                    <td>{{ ui.status_badge(r.status) }}</td>
+                    <td class="col-actions">
+                        <div class="actions">
+                            <a class="btn btn--ghost btn--sm" href="/requests/{{ r.id }}">View<span class="visually-hidden"> {{ r.id }}</span></a>
+                            {%- if r.can_edit %}
+                            <a class="btn btn--ghost btn--sm" href="/requests/{{ r.id }}/edit">{{ ui.icon("edit") }} Edit<span class="visually-hidden"> {{ r.id }}</span></a>
+                            {%- endif %}
+                            {%- if r.can_quote %}
+                            <a class="btn btn--secondary btn--sm" href="/quotes?request_id={{ r.id }}">{{ ui.icon("quote") }} Quote<span class="visually-hidden"> {{ r.id }}</span></a>
+                            {%- endif %}
+                            {%- if r.can_cancel %}
+                            {{ ui.confirm_action("/requests/" ~ r.id ~ "/cancel", "Cancel", "request " ~ r.id,
+                                                 "Cancel " ~ r.id ~ "? The record is kept and marked as cancelled.", "Yes, cancel request") }}
+                            {%- endif %}
+                        </div>
+                    </td>
+                </tr>
+                {%- else %}
+                <tr class="empty-row">
+                    <td colspan="6">
+                        {%- if filtered %}
+                        {{ ui.empty_state("No requests match your search", "Try a different request ID, customer name, status or date range.", "/requests", "Clear filters", "search") }}
+                        {%- else %}
+                        {{ ui.empty_state("No delivery requests recorded", "New requests will be listed here once they are submitted.", "/requests/new", "Record a request") }}
+                        {%- endif %}
+                    </td>
+                </tr>
+                {%- endfor %}
+            </tbody>
+        </table>
+    </div>
+    {%- if pagination and pagination.pages and pagination.pages > 1 %}
+    <nav class="card__footer pagination" aria-label="Request list pages">
+        <span>Page {{ pagination.page }} of {{ pagination.pages }}</span>
+        <span class="pagination__links">
+            {%- if pagination.prev_url %}<a class="btn btn--secondary btn--sm" href="{{ pagination.prev_url }}" rel="prev">{{ ui.icon("arrow-left") }} Previous</a>{% endif %}
+            {%- if pagination.next_url %}<a class="btn btn--secondary btn--sm" href="{{ pagination.next_url }}" rel="next">Next {{ ui.icon("arrow-right") }}</a>{% endif %}
+        </span>
+    </nav>
+    {%- endif %}
+    <div class="card__footer">
+        <p class="backend-note">{{ ui.icon("info") }}<span>Edit, quote and cancel actions appear only where the request's status allows them. The system re-checks the status before any change is saved.</span></p>
+    </div>
+</section>
+{% endblock %}

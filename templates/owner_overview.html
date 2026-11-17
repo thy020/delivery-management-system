@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% set active_page = "home" %}
+{% block title %}Business overview{% endblock %}
+{% block page_header %}<div class="page-header"><div><p class="page-eyebrow">{{ today_label }}</p><h1 class="page-title">Business overview</h1><p class="page-subtitle">An overview of request volumes and operational progress.</p></div><a class="btn btn--primary" href="/statistics">{{ ui.icon("chart") }} View statistics</a></div>{% endblock %}
+{% block content %}
+<section class="kpi-grid" aria-label="Business summary">
+{{ ui.kpi("Total requests", summary.total_requests, "list", "navy") }}
+{{ ui.kpi("Pending quotations", summary.pending_quotations, "quote", "amber") }}
+{{ ui.kpi("Active deliveries", summary.active_deliveries, "truck", "blue") }}
+{{ ui.kpi("Completed deliveries", summary.completed_deliveries, "check-circle", "green") }}
+</section>
+<section class="section card" aria-labelledby="pipeline-heading"><div class="card__header"><h2 class="card__title" id="pipeline-heading">Request progress</h2></div><div class="card__body"><dl class="details-list">{% for stage in pipeline %}<dt>{{ stage.label }}</dt><dd>{{ stage.count }}</dd>{% endfor %}</dl></div></section>
+{% endblock %}

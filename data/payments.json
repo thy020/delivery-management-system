@@ -1,0 +1,63 @@
+[
+  {
+    "id": "PAY-DEMO-007",
+    "delivery_id": "DEL-DEMO-007",
+    "customer_id": "CUS-DEMO-007",
+    "quote_id": "QUO-DEMO-005",
+    "amount_aud": "65.50",
+    "status": "pending",
+    "method": null,
+    "reference": null,
+    "received_at": null,
+    "recorded_by": null,
+    "audit_entries": []
+  },
+  {
+    "id": "PAY-DEMO-008",
+    "delivery_id": "DEL-DEMO-008",
+    "customer_id": "CUS-DEMO-008",
+    "quote_id": "QUO-DEMO-006",
+    "amount_aud": "70.50",
+    "status": "pending",
+    "method": null,
+    "reference": null,
+    "received_at": null,
+    "recorded_by": null,
+    "audit_entries": []
+  },
+  {
+    "id": "PAY-DEMO-009",
+    "delivery_id": "DEL-DEMO-009",
+    "customer_id": "CUS-DEMO-009",
+    "quote_id": "QUO-DEMO-007",
+    "amount_aud": "75.50",
+    "status": "pending",
+    "method": null,
+    "reference": null,
+    "received_at": null,
+    "recorded_by": null,
+    "audit_entries": []
+  },
+  {
+    "id": "PAY-DEMO-010",
+    "delivery_id": "DEL-DEMO-010",
+    "customer_id": "CUS-DEMO-010",
+    "quote_id": "QUO-DEMO-008",
+    "amount_aud": "80.50",
+    "status": "received",
+    "method": "cash",
+    "reference": "DEMO-CASH-RECEIPT-010",
+    "received_at": "2026-10-31T23:10:00+00:00",
+    "recorded_by": "USR-DEMO-004",
+    "audit_entries": [
+      {
+        "id": "AUD-DEMO-010",
+        "from_status": "pending",
+        "to_status": "received",
+        "occurred_at": "2026-10-31T23:10:00+00:00",
+        "actor_id": "USR-DEMO-004",
+        "description": "Fictional cash payment recorded at pickup."
+      }
+    ]
+  }
+]
